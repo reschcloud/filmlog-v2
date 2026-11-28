@@ -75,7 +75,7 @@ export function renderSettings(ctx: ViewContext): void {
     <div class="card" id="tokenCard">
       <div id="tokenList"><p class="empty-state">Wird geladen …</p></div>
       <form id="tokenForm" class="inline-form">
-        <input type="text" name="name" placeholder="Name, z. B. Laptop" required maxlength="80">
+        <input type="text" name="name" placeholder="Name, z. B. Laptop" aria-label="Name des neuen Tokens" required maxlength="80">
         <button type="submit" class="btn-primary">Anlegen</button>
       </form>
       <div id="tokenNew"></div>

@@ -83,7 +83,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
       <div class="motif-field">
         <label>Motivbeschreibung
           <div class="motiv-row">
-            <textarea name="motif" id="motifInput" rows="1" placeholder="z. B. Teich"></textarea>
+            <textarea name="motif" id="motifInput" rows="1" placeholder="z. B. Teich" enterkeyhint="done"></textarea>
             <button type="button" class="now-btn" id="motifClear" title="Motivbeschreibung leeren" aria-label="Motivbeschreibung leeren">Leeren</button>
           </div>
         </label>
@@ -145,7 +145,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
           <div class="save-bar-main">
             <div class="anzahl-stepper">
               <button type="button" class="anzahl-btn" id="countMinus" aria-label="Weniger">−</button>
-              <input type="number" name="count" id="countInput" min="1" max="50" step="1" value="1" aria-label="Anzahl Aufnahmen">
+              <input type="number" name="count" id="countInput" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Anzahl Aufnahmen">
               <button type="button" class="anzahl-btn" id="countPlus" aria-label="Mehr">+</button>
             </div>
           </div>
@@ -400,6 +400,13 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   void applySuggestion(Number(rollSel.value));
 
   // ---- Motiv ----
+  // Auf Touch-Geräten öffnet focus() die Tastatur und verdeckt das Formular. Nach einer
+  // fertigen Auswahl wird sie dort geschlossen, am Desktop bleibt der Fokus im Feld.
+  const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const settleMotif = () => {
+    if (touch) motif.blur();
+    else motif.focus();
+  };
   qs(el, "#motifClear").onclick = () => {
     motif.value = "";
     motifSuggest.hidden = true;
@@ -430,6 +437,13 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     updateMotifRecent();
     loadMotifs();
   });
+  // Motive sind einzeilig: Eingabe/„Fertig“ schließt die Tastatur statt umzubrechen.
+  motif.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing) return;
+    ev.preventDefault();
+    motifSuggest.hidden = true;
+    motif.blur();
+  });
   motif.addEventListener("blur", () => window.setTimeout(() => (motifSuggest.hidden = true), 150));
   // Auswahl bei "click" statt "pointerdown": Die Liste bleibt bis zum Klick sichtbar, dadurch landet
   // der Klick auf dem Button und nicht (Ghost-Klick) auf dem dahinterliegenden Formularfeld. preventDefault
@@ -441,7 +455,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     motif.value = btn.dataset.m ?? "";
     motifSuggest.hidden = true;
     updateMotifRecent();
-    motif.focus();
+    settleMotif();
   });
   motifRecent.addEventListener("click", (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>(".chip");
@@ -449,7 +463,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     ev.preventDefault();
     motif.value = btn.dataset.motif ?? "";
     updateMotifRecent();
-    motif.focus();
+    settleMotif();
   });
 
   // ---- Ort / GPS ----
@@ -555,7 +569,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
         countInput.value = "1";
         updateSaveLabel();
         clearDraft(DRAFT_KEY);
-        motif.focus();
+        settleMotif();
       }
       updateRollMeta();
       toast(message, "ok", action ? 9000 : 5000, action);

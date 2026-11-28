@@ -37,6 +37,16 @@
 
 * { box-sizing: border-box; }
 
+/* Das hidden-Attribut gewinnt immer, auch gegen display-Regeln von Komponenten. */
+[hidden] { display: none !important; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* iOS: kein graues Tap-Rechteck; Rückmeldung kommt über :active. */
+  -webkit-tap-highlight-color: transparent;
+}
+
 html, body {
   margin: 0;
   min-height: 100%;
@@ -44,6 +54,13 @@ html, body {
   color: var(--paper);
   font-family: var(--font-mono);
 }
+
+button, input, select, textarea { font: inherit; }
+
+/* Zahlenfelder ohne Desktop-Spinner; Plus/Minus liefert die App selbst. */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 body {
   background-image:
@@ -171,7 +188,7 @@ body {
   border-radius: 4px;
   text-decoration: none;
 }
-.continue-card:hover { background: var(--amber-bright); }
+@media (hover: hover) { .continue-card:hover { background: var(--amber-bright); } }
 .continue-main { flex: 1; min-width: 0; }
 .continue-kicker {
   font-family: var(--font-mono);
@@ -228,7 +245,7 @@ body {
   letter-spacing: 0.04em;
 }
 .more-item::after { content: "›"; font-size: 22px; color: var(--red-dim); }
-.more-item:hover { background: var(--paper-dim); }
+@media (hover: hover) { .more-item:hover { background: var(--paper-dim); } }
 
 /* ---- Views ---- */
 .view-title {
@@ -348,7 +365,7 @@ body {
   cursor: pointer;
   transition: background .15s ease, color .15s ease;
 }
-.add-btn:hover { background: var(--amber); color: var(--ink); }
+@media (hover: hover) { .add-btn:hover { background: var(--amber); color: var(--ink); } }
 
 .field-note {
   font-family: var(--font-serif);
@@ -375,10 +392,10 @@ body {
   transition: background .15s ease, transform .1s ease;
   width: 100%;
 }
-.btn-primary:hover { background: var(--red-dim); }
+@media (hover: hover) { .btn-primary:hover { background: var(--red-dim); } }
 .btn-primary:active { transform: translateY(1px); }
 .btn-danger { background: var(--red); }
-.btn-danger:hover { background: var(--red-dim); }
+@media (hover: hover) { .btn-danger:hover { background: var(--red-dim); } }
 
 /* ---- Ergebnis-Karten ---- */
 .result-card {
@@ -535,7 +552,7 @@ body {
   cursor: pointer;
   transition: background .15s ease, color .15s ease;
 }
-.now-btn:hover { background: var(--amber); color: var(--ink); }
+@media (hover: hover) { .now-btn:hover { background: var(--amber); color: var(--ink); } }
 
 .motiv-row {
   display: flex;
@@ -561,7 +578,7 @@ body {
   border-radius: 2px;
   cursor: pointer;
 }
-.anzahl-btn:hover { background: var(--amber); color: var(--ink); }
+@media (hover: hover) { .anzahl-btn:hover { background: var(--amber); color: var(--ink); } }
 .anzahl-stepper input[type="number"] {
   flex: 1;
   text-align: center;
@@ -715,7 +732,7 @@ button, .anzahl-btn, .add-btn {
   align-items: center;
   justify-content: center;
 }
-.dashboard-done-btn:hover { background: var(--red); color: var(--paper); }
+@media (hover: hover) { .dashboard-done-btn:hover { background: var(--red); color: var(--paper); } }
 
 .dashboard-info {
   display: flex;
@@ -770,7 +787,7 @@ button, .anzahl-btn, .add-btn {
   vertical-align: middle;
   font-weight: 700;
 }
-.dashboard-card:hover { background: var(--paper-dim); }
+@media (hover: hover) { .dashboard-card:hover { background: var(--paper-dim); } }
 
 .dashboard-fill-track {
   height: 6px;
@@ -813,7 +830,7 @@ button, .anzahl-btn, .add-btn {
 
 /* ---- Protokolle: Karte antippbar + Stift-Button ---- */
 .download-row-klickbar { cursor: pointer; }
-.download-row-klickbar:hover { background: var(--paper-dim); }
+@media (hover: hover) { .download-row-klickbar:hover { background: var(--paper-dim); } }
 
 /* ---- Film-Detail: Aufnahmen ansehen, bearbeiten, einfügen, löschen ---- */
 .detail-zurueck {
@@ -831,7 +848,7 @@ button, .anzahl-btn, .add-btn {
   color: var(--paper-dim);
   cursor: pointer;
 }
-.detail-zurueck:hover { color: var(--amber-bright); }
+@media (hover: hover) { .detail-zurueck:hover { color: var(--amber-bright); } }
 
 .eintraege-liste {
   display: flex;
@@ -893,7 +910,7 @@ button, .anzahl-btn, .add-btn {
   font-size: 16px;
   cursor: pointer;
 }
-.eintrag-edit-btn:hover, .eintrag-del-btn:hover { background: var(--paper-dim); }
+@media (hover: hover) { .eintrag-edit-btn:hover, .eintrag-del-btn:hover { background: var(--paper-dim); } }
 
 /* Einfüge-Streifen zwischen den Aufnahmen */
 .eintrag-klickbar { cursor: pointer; }
@@ -911,7 +928,7 @@ button, .anzahl-btn, .add-btn {
   line-height: 1;
   cursor: pointer;
 }
-.eintrag-insert-btn:hover { color: var(--red-dim); border-color: var(--red-dim); }
+@media (hover: hover) { .eintrag-insert-btn:hover { color: var(--red-dim); border-color: var(--red-dim); } }
 .eintrag-delete-btn {
   align-self: flex-start;
   min-height: 44px;
@@ -926,7 +943,7 @@ button, .anzahl-btn, .add-btn {
   text-transform: uppercase;
   cursor: pointer;
 }
-.eintrag-delete-btn:hover { background: var(--red-dim); color: var(--paper); }
+@media (hover: hover) { .eintrag-delete-btn:hover { background: var(--red-dim); color: var(--paper); } }
 
 /* Inline-Formular (Bearbeiten/Einfügen) nutzt das Karten-Layout, aber ohne roten Rand/Schatten */
 .eintrag-form {
@@ -961,7 +978,7 @@ button, .anzahl-btn, .add-btn {
   color: var(--ink-soft);
   cursor: pointer;
 }
-.eintrag-abbrechen-btn:hover { color: var(--red); }
+@media (hover: hover) { .eintrag-abbrechen-btn:hover { color: var(--red); } }
 
 /* ---- Zuletzt-Liste im Karten-Design ---- */
 .eintraege-liste-abstand { gap: 10px; }
@@ -992,7 +1009,7 @@ button, .anzahl-btn, .add-btn {
   color: var(--paper-dim);
   cursor: pointer;
 }
-.mehr-anzeigen-btn:hover:not(:disabled) { color: var(--amber-bright); border-color: var(--amber); }
+@media (hover: hover) { .mehr-anzeigen-btn:hover:not(:disabled) { color: var(--amber-bright); border-color: var(--amber); } }
 .mehr-anzeigen-btn:disabled { opacity: 0.5; cursor: default; }
 
 /* ---- Stats ---- */
@@ -1025,9 +1042,9 @@ button, .anzahl-btn, .add-btn {
   color: var(--paper-dim);
   cursor: pointer;
 }
-.stats-tab:hover { color: var(--amber-bright); border-color: var(--amber); }
+@media (hover: hover) { .stats-tab:hover { color: var(--amber-bright); border-color: var(--amber); } }
 .stats-tab.aktiv { background: var(--amber); border-color: var(--amber); color: var(--ink); }
-.stats-tab.aktiv:hover { color: var(--ink); }
+@media (hover: hover) { .stats-tab.aktiv:hover { color: var(--ink); } }
 
 .stats-more {
   margin: 18px 0 0;
@@ -1177,7 +1194,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   display: block; padding: 12px 14px; border: 1px solid var(--paper-dim); border-radius: 3px;
   color: var(--ink); font-weight: 700; background: #fffdf8;
 }
-.btn-link:hover { background: var(--paper-dim); }
+@media (hover: hover) { .btn-link:hover { background: var(--paper-dim); } }
 .inline-form { display: flex; gap: 8px; align-items: stretch; }
 .inline-form input { flex: 1; min-width: 0; }
 .inline-form .btn-primary { width: auto; flex-shrink: 0; align-self: stretch; }
@@ -1198,7 +1215,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   background: var(--bg-soft); border: 1px dashed var(--amber); border-radius: 3px;
   padding: 10px 12px; color: var(--paper); font-family: var(--font-serif); font-size: var(--medium);
 }
-.hint:hover { background: rgba(198,138,46,0.18); }
+@media (hover: hover) { .hint:hover { background: rgba(198,138,46,0.18); } }
 .hint-icon { font-size: 18px; }
 
 
@@ -1222,16 +1239,16 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   border: 1px solid var(--amber); border-radius: 999px; padding: 12px 16px 9px;
   min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap;
 }
-.status-btn:hover:not(:disabled) { background: var(--amber-dim); border-color: var(--amber-dim); color: var(--paper); }
+@media (hover: hover) { .status-btn:hover:not(:disabled) { background: var(--amber-dim); border-color: var(--amber-dim); color: var(--paper); } }
 .status-btn-back { background: transparent; color: var(--amber-dim); }
-.status-btn-back:hover:not(:disabled) { color: var(--paper); }
+@media (hover: hover) { .status-btn-back:hover:not(:disabled) { color: var(--paper); } }
 .download-list .download-row + .download-row { margin-top: 0; }
 .dashboard-label + .download-list { margin-bottom: 8px; }
 
 
 
 .eintrag-link { color: inherit; cursor: pointer; }
-.eintrag-link:hover { background: var(--paper-dim); }
+@media (hover: hover) { .eintrag-link:hover { background: var(--paper-dim); } }
 
 /* Film-Detail */
 .detail-title .dashboard-typ-ecke { position: static; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; }
@@ -1241,10 +1258,10 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   border: 1px solid rgba(242,234,217,0.4); border-radius: 999px; font-size: 18px;
   text-decoration: none; cursor: pointer;
 }
-.detail-csv-btn:hover { background: var(--amber-dim); border-color: var(--amber-dim); }
-.detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+@media (hover: hover) { .detail-csv-btn:hover { background: var(--amber-dim); border-color: var(--amber-dim); } }
+@media (hover: hover) { .detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); } }
 .detail-actions .status-btn-back { color: var(--paper-dim); border-color: rgba(242,234,217,0.4); }
-.detail-actions .status-btn-back:hover { color: var(--paper); background: var(--amber-dim); }
+@media (hover: hover) { .detail-actions .status-btn-back:hover { color: var(--paper); background: var(--amber-dim); } }
 .detail-liste .eintrag-form { margin: 4px 0; }
 .eintrag-highlight { outline: 3px solid var(--amber); }
 
@@ -1268,7 +1285,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   min-height: 44px; text-transform: none;
 }
 .suggest-item:last-child { border-bottom: none; }
-.suggest-item:hover { background: var(--paper-dim); }
+@media (hover: hover) { .suggest-item:hover { background: var(--paper-dim); } }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .motif-recent { margin: -6px 0 0; }
 .chip {
@@ -1279,7 +1296,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   text-align: left; white-space: normal;
 }
 .chip small { color: var(--ink-soft); }
-.chip:hover { background: var(--amber); color: var(--ink); }
+@media (hover: hover) { .chip:hover { background: var(--amber); color: var(--ink); } }
 .anzahl-btn { height: 44px; }
 
 /* Stats */

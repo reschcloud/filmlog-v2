@@ -21,7 +21,7 @@ export function renderSearch(ctx: ViewContext): void {
     <h1 class="view-title">Suche</h1>
     <div class="card filter-sticky">
       <label>Suchbegriff
-        <input type="search" id="searchInput" placeholder="z. B. Teich" autocomplete="off" value="${escapeHtml(lastQuery)}">
+        <input type="search" id="searchInput" placeholder="z. B. Teich" autocomplete="off" enterkeyhint="search" value="${escapeHtml(lastQuery)}">
       </label>
     </div>
     <div id="searchResults"></div>`;

@@ -74,7 +74,7 @@
   color: var(--muted);
 }
 .theme .text-link { color: var(--amber); text-decoration: none; font-weight: 600; }
-.theme .text-link:hover { text-decoration: underline; }
+@media (hover: hover) { .theme .text-link:hover { text-decoration: underline; } }
 
 /* ---- Header ---- */
 .theme .app-header {
@@ -201,7 +201,7 @@
   letter-spacing: 0;
   text-transform: none;
 }
-.theme .btn-primary:hover { background: var(--amber-bright); }
+@media (hover: hover) { .theme .btn-primary:hover { background: var(--amber-bright); } }
 .theme .btn-primary:active { transform: none; }
 .theme .btn-link {
   background: var(--paper-dim);
@@ -225,22 +225,22 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.theme .status-btn:hover:not(:disabled) { background: var(--amber-bright); border-color: var(--amber-bright); color: var(--ink); }
+@media (hover: hover) { .theme .status-btn:hover:not(:disabled) { background: var(--amber-bright); border-color: var(--amber-bright); color: var(--ink); } }
 .theme .status-btn-back {
   background: transparent;
   color: var(--amber-dim);
   border-color: rgba(26, 22, 17, 0.25);
 }
-.theme .status-btn-back:hover:not(:disabled) { background: rgba(26, 22, 17, 0.06); color: var(--ink); }
+@media (hover: hover) { .theme .status-btn-back:hover:not(:disabled) { background: rgba(26, 22, 17, 0.06); color: var(--ink); } }
 .theme .detail-actions .status-btn-back,
 .theme .roll-actions .status-btn-back,
 .theme .preset-row .status-btn-back {
   color: var(--paper);
   border-color: rgba(241, 236, 226, 0.3);
 }
-.theme .detail-actions .status-btn-back:hover,
+@media (hover: hover) { .theme .detail-actions .status-btn-back:hover,
 .theme .roll-actions .status-btn-back:hover,
-.theme .preset-row .status-btn-back:hover { background: var(--bg-soft); color: var(--paper); }
+.theme .preset-row .status-btn-back:hover { background: var(--bg-soft); color: var(--paper); } }
 .theme .error-msg {
   color: var(--red-bright);
   font-family: var(--font-mono);
@@ -265,7 +265,7 @@
   color: var(--ink);
   border: 0;
 }
-.theme .dashboard-card:hover { background: var(--amber-bright); }
+@media (hover: hover) { .theme .dashboard-card:hover { background: var(--amber-bright); } }
 .theme .dashboard-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .theme .dashboard-typ-ecke { display: none; }
 
@@ -305,7 +305,7 @@
   color: var(--paper);
   text-decoration: none;
 }
-.theme .develop-card:hover { background: #2a221b; }
+@media (hover: hover) { .theme .develop-card:hover { background: #2a221b; } }
 .theme .develop-card:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .theme .develop-title { font-size: var(--medium); font-weight: 600; }
 .theme .develop-detail { margin-top: 2px; font-size: var(--small); color: var(--muted); }
@@ -335,7 +335,7 @@
   font-family: var(--font-mono);
   font-size: var(--medium);
 }
-.theme .hint:hover { background: #2a221b; }
+@media (hover: hover) { .theme .hint:hover { background: #2a221b; } }
 
 .theme .letzte-aufnahme {
   background: var(--bg-soft);
@@ -358,11 +358,11 @@
   padding: 16px 18px;
 }
 .theme .download-list .download-row + .download-row { margin-top: 8px; }
-.theme .download-row-klickbar:hover { background: #2a221b; }
+@media (hover: hover) { .theme .download-row-klickbar:hover { background: #2a221b; } }
 .theme .download-row-title { color: var(--paper); font-size: var(--large); }
 .theme .download-row-meta { color: var(--muted); font-size: var(--small); }
 .theme .roll-details { color: var(--amber); font-size: var(--medium); text-decoration: underline; text-underline-offset: 3px; }
-.theme .roll-details:hover { color: var(--amber-bright); }
+@media (hover: hover) { .theme .roll-details:hover { color: var(--amber-bright); } }
 .theme .roll-actions { gap: 10px; }
 
 /* ---- Filmdetail ---- */
@@ -379,33 +379,33 @@
   font-size: var(--small);
   font-weight: 600;
 }
-.theme .detail-csv-btn:hover { background: var(--bg-soft); border-color: rgba(241, 236, 226, 0.3); }
+@media (hover: hover) { .theme .detail-csv-btn:hover { background: var(--bg-soft); border-color: rgba(241, 236, 226, 0.3); } }
 .theme .detail-del-btn {
   width: auto;
   min-width: 0;
   padding: 0 14px;
   font-size: var(--small);
 }
-.theme .detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+@media (hover: hover) { .theme .detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); } }
 .theme .detail-actions button.status-btn:not(.status-btn-back) {
   background: transparent;
   color: var(--paper);
   border-color: rgba(241, 236, 226, 0.3);
 }
-.theme .detail-actions button.status-btn:not(.status-btn-back):hover {
+@media (hover: hover) { .theme .detail-actions button.status-btn:not(.status-btn-back):hover {
   background: var(--bg-soft);
   color: var(--paper);
-}
+} }
 .theme .detail-actions button.status-btn.status-btn-primary {
   background: var(--amber);
   color: var(--ink);
   border-color: var(--amber);
 }
-.theme .detail-actions button.status-btn.status-btn-primary:hover {
+@media (hover: hover) { .theme .detail-actions button.status-btn.status-btn-primary:hover {
   background: var(--amber-bright);
   border-color: var(--amber-bright);
   color: var(--ink);
-}
+} }
 .theme .eintraege-liste { color: var(--paper); }
 .theme .eintrag {
   background: var(--bg-soft);
@@ -444,7 +444,7 @@
   cursor: pointer;
 }
 .theme .eintrag-edit-btn, .theme .eintrag-del-btn { color: var(--muted); font-size: 20px; }
-.theme .eintrag-edit-btn:hover, .theme .eintrag-del-btn:hover { color: var(--paper); }
+@media (hover: hover) { .theme .eintrag-edit-btn:hover, .theme .eintrag-del-btn:hover { color: var(--paper); } }
 .theme .eintrag-form {
   background: var(--paper);
   color: var(--ink);
@@ -503,7 +503,7 @@
   font-weight: 700;
 }
 .theme .card.filter-sticky label { font-size: var(--small); }
-.theme .eintrag-link:hover { background: #2a221b; }
+@media (hover: hover) { .theme .eintrag-link:hover { background: #2a221b; } }
 .theme .eintraege-liste .eintrag { margin-bottom: 8px; }
 .theme .eintrag-film { color: var(--paper); font-size: var(--medium); }
 .theme .eintrag-meta { color: var(--muted); font-size: var(--small); }
@@ -516,7 +516,7 @@
   font-size: var(--medium);
   text-transform: none;
 }
-.theme .mehr-anzeigen-btn:hover:not(:disabled) { color: var(--amber); border-color: var(--amber); }
+@media (hover: hover) { .theme .mehr-anzeigen-btn:hover:not(:disabled) { color: var(--amber); border-color: var(--amber); } }
 
 /* ---- Stats / Filter ---- */
 .theme .stats-filter.filter-sticky {
@@ -549,7 +549,7 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.theme .stats-tab:hover { color: var(--paper); background: rgba(241, 236, 226, 0.05); }
+@media (hover: hover) { .theme .stats-tab:hover { color: var(--paper); background: rgba(241, 236, 226, 0.05); } }
 .theme .stats-tab.aktiv {
   background: #100d0a;
   border-color: rgba(241, 236, 226, 0.07);
@@ -594,7 +594,7 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.theme .more-item:hover { background: #2a221b; }
+@media (hover: hover) { .theme .more-item:hover { background: #2a221b; } }
 .theme .more-item::after { content: none; }
 .theme .failed-item { background: var(--paper); color: var(--ink); border-radius: 12px; border-left: 4px solid var(--red); }
 .theme .failed-meta { color: var(--ink-soft); font-size: var(--small); }
@@ -611,7 +611,7 @@
 .theme .cat-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .theme .cat-form-extra { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme .cat-delete { color: var(--red-dim); border-color: var(--red-dim); }
-.theme .cat-delete:hover { background: var(--red-dim); color: var(--paper); }
+@media (hover: hover) { .theme .cat-delete:hover { background: var(--red-dim); color: var(--paper); } }
 .theme .cat-title { color: var(--paper); }
 .theme .cat-sub, .theme .cat-count { color: var(--muted); font-size: var(--small); }
 .theme .cat-row .eintrag-edit-btn, .theme .cat-row .eintrag-del-btn { color: var(--paper); }
@@ -723,7 +723,7 @@
 .theme .gps-ok .pin-icon { color: var(--ok); vertical-align: 0; }
 .theme .chip small { color: var(--ink-soft); }
 .theme .motif-recent .chip { min-height: 44px; padding: 6px 10px; font-size: var(--small); }
-.theme .chip:hover { background: var(--amber); color: var(--ink); }
+@media (hover: hover) { .theme .chip:hover { background: var(--amber); color: var(--ink); } }
 .theme .add-btn {
   width: auto;
   min-width: 44px;
@@ -846,37 +846,37 @@
 .theme[data-theme="light"] .frame-meta,
 .theme[data-theme="light"] .failed-meta,
 .theme[data-theme="light"] .month-label { color: var(--ink-soft); }
-.theme[data-theme="light"] .hint:hover,
+@media (hover: hover) { .theme[data-theme="light"] .hint:hover,
 .theme[data-theme="light"] .more-item:hover,
 .theme[data-theme="light"] .download-row-klickbar:hover,
-.theme[data-theme="light"] .eintrag-link:hover { background: var(--paper-dim); }
+.theme[data-theme="light"] .eintrag-link:hover { background: var(--paper-dim); } }
 .theme[data-theme="light"] .detail-csv-btn {
   color: var(--ink);
   border-color: rgba(26, 22, 17, 0.25);
 }
-.theme[data-theme="light"] .detail-csv-btn:hover { background: var(--paper-dim); }
+@media (hover: hover) { .theme[data-theme="light"] .detail-csv-btn:hover { background: var(--paper-dim); } }
 .theme[data-theme="light"] .detail-del-btn { color: var(--red-dim); border-color: var(--red-dim); }
-.theme[data-theme="light"] .detail-del-btn:hover { background: var(--red-dim); color: var(--paper); }
+@media (hover: hover) { .theme[data-theme="light"] .detail-del-btn:hover { background: var(--red-dim); color: var(--paper); } }
 .theme[data-theme="light"] .detail-actions .status-btn-back,
 .theme[data-theme="light"] .roll-actions .status-btn-back,
 .theme[data-theme="light"] .preset-row .status-btn-back {
   color: var(--amber-dim);
   border-color: rgba(26, 22, 17, 0.25);
 }
-.theme[data-theme="light"] .detail-actions .status-btn-back:hover,
+@media (hover: hover) { .theme[data-theme="light"] .detail-actions .status-btn-back:hover,
 .theme[data-theme="light"] .roll-actions .status-btn-back:hover,
 .theme[data-theme="light"] .preset-row .status-btn-back:hover {
   background: rgba(26, 22, 17, 0.06);
   color: var(--ink);
-}
+} }
 .theme[data-theme="light"] .detail-actions button.status-btn:not(.status-btn-back):not(.status-btn-primary) {
   color: var(--ink);
   border-color: rgba(26, 22, 17, 0.25);
 }
-.theme[data-theme="light"] .detail-actions button.status-btn:not(.status-btn-back):not(.status-btn-primary):hover {
+@media (hover: hover) { .theme[data-theme="light"] .detail-actions button.status-btn:not(.status-btn-back):not(.status-btn-primary):hover {
   background: var(--paper-dim);
   color: var(--ink);
-}
+} }
 .theme[data-theme="light"] .cat-section summary { color: var(--amber-dim); }
 .theme[data-theme="light"] .cat-section summary::before { color: var(--amber-dim); }
 .theme[data-theme="light"] .result-card {
@@ -895,7 +895,7 @@
 .theme[data-theme="light"] .frisch-text { color: var(--amber-dim); }
 .theme[data-theme="light"] .segmented.stats-tabs { background: var(--paper-dim); }
 .theme[data-theme="light"] .stats-tab { color: var(--ink-soft); }
-.theme[data-theme="light"] .stats-tab:hover { color: var(--ink); background: rgba(26, 22, 17, 0.04); }
+@media (hover: hover) { .theme[data-theme="light"] .stats-tab:hover { color: var(--ink); background: rgba(26, 22, 17, 0.04); } }
 .theme[data-theme="light"] .stats-tab.aktiv {
   background: var(--paper);
   color: var(--ink);
@@ -913,16 +913,155 @@
 .theme[data-theme="light"] .stats-more summary { color: var(--ink-soft); }
 .theme[data-theme="light"] .stats-more summary::before { color: var(--amber-dim); }
 .theme[data-theme="light"] .more-item { color: var(--ink); }
-.theme[data-theme="light"] .more-item:hover { background: var(--paper-dim); }
+@media (hover: hover) { .theme[data-theme="light"] .more-item:hover { background: var(--paper-dim); } }
 .theme[data-theme="light"] .dashboard-card { color: var(--ink); }
 .theme[data-theme="light"] .develop-card {
   background: var(--bg-soft);
   color: var(--ink);
   border-color: rgba(26, 22, 17, 0.08);
 }
-.theme[data-theme="light"] .develop-card:hover { background: var(--paper-dim); }
+@media (hover: hover) { .theme[data-theme="light"] .develop-card:hover { background: var(--paper-dim); } }
 .theme[data-theme="light"] .develop-detail,
 .theme[data-theme="light"] .develop-unit { color: var(--ink-soft); }
 .theme[data-theme="light"] .dashboard-card .ablauf-pille { background: var(--red-dim); color: var(--paper); }
 .theme[data-theme="light"] .cat-delete { color: var(--red-dim); border-color: var(--red-dim); }
-.theme[data-theme="light"] .cat-delete:hover { background: var(--red-dim); color: var(--paper); }
+@media (hover: hover) { .theme[data-theme="light"] .cat-delete:hover { background: var(--red-dim); color: var(--paper); } }
+
+/* ==========================================================================
+   iPhone / Usability (ADR-0028)
+   ========================================================================== */
+
+/* Helle Karten tragen helle native Controls – auch im Dunkel-Modus. Sonst rendert
+   Safari Selects, Datei- und Datumsfelder dunkel auf heller Karte. */
+.theme .card,
+.theme .quick-form,
+.theme .save-bar,
+.theme .suggest-list { color-scheme: light; }
+.theme:not([data-theme="light"]) .card.filter-sticky { color-scheme: dark; }
+
+/* Eigene Selects statt Systemstil; Pfeil passend zur Fläche. Die Selektoren müssen
+   mindestens so spezifisch sein wie die background-Kurzschreibweisen der Karten. */
+.theme select,
+.theme .card select,
+.theme[data-theme="light"] .card.filter-sticky select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%235c5346' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px 9px;
+}
+.theme:not([data-theme="light"]) .card.filter-sticky select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23c9bfae' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px 9px;
+}
+
+/* Datei-Auswahl als ruhiger Button statt Systemknopf. */
+.theme input[type="file"] { padding: 10px 12px; min-height: 52px; }
+.theme input[type="file"]::file-selector-button,
+.theme input[type="file"]::-webkit-file-upload-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--paper-dim);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--small);
+  font-weight: 600;
+}
+
+/* Hinweistexte auf hellen Karten brauchen dunkle Schrift (Dunkel-Modus). */
+.theme .card .field-note,
+.theme .card .field-optional,
+.theme .quick-form .field-note,
+.theme .quick-form .field-optional { color: var(--ink-soft); }
+.theme .card p.field-note { margin: 0; }
+
+/* Token-Formular: Eingabe behält ihre Breite, Button nur so breit wie nötig. */
+.theme .inline-form .btn-primary { width: auto; padding-left: 20px; padding-right: 20px; }
+
+/* „Neu“ neben Auswahlfeldern in der UI-Schrift wie alle anderen Aktionen. */
+.theme .add-btn { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
+
+/* Checkbox-Zeilen mit voller Tapfläche. */
+.theme .check-label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+
+/* Kontrast */
+.theme .dashboard-max { color: rgba(26, 22, 17, 0.9); }
+.theme[data-theme="light"] .stats-anzahl,
+.theme[data-theme="light"] .stats-count { color: var(--amber-dim); }
+.theme[data-theme="light"] .mehr-anzeigen-btn {
+  color: var(--ink);
+  border-color: rgba(26, 22, 17, 0.25);
+}
+
+/* Flache Fläche statt eingelassener Karte (ADR-0023). */
+.theme .letzte-aufnahme { box-shadow: none; border: 1px solid rgba(241, 236, 226, 0.1); }
+.theme[data-theme="light"] .letzte-aufnahme { border-color: rgba(26, 22, 17, 0.08); }
+
+/* Listen: Motiv ist die Hauptinformation, Film/Nummer die Zuordnung. */
+.theme .eintrag-film { font-size: var(--small); font-weight: 400; color: var(--muted); margin-top: 2px; }
+.theme[data-theme="light"] .eintrag-film { color: var(--ink-soft); }
+
+/* Keine einzelnen Wörter in der letzten Zeile. */
+.theme .dashboard-kamera,
+.theme .view-title,
+.theme .download-row-title { text-wrap: balance; }
+
+/* Karte: Zoom-Knöpfe in Fingergröße. */
+.theme .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
+
+/* Tap-Rückmeldung (ersetzt das iOS-Highlight). */
+.theme .dashboard-card,
+.theme .develop-card,
+.theme .letzte-aufnahme,
+.theme .eintrag-link,
+.theme .download-row-klickbar,
+.theme .more-item,
+.theme .hint,
+.theme .chip,
+.theme .btn-primary,
+.theme .btn-link,
+.theme .status-btn,
+.theme .theme-option,
+.theme .stats-tab,
+.theme .bottom-nav a,
+.theme .anzahl-btn,
+.theme .now-btn,
+.theme .mehr-anzeigen-btn { transition: filter 0.08s ease, transform 0.08s ease; }
+.theme .dashboard-card:active,
+.theme .develop-card:active,
+.theme .letzte-aufnahme:active,
+.theme .eintrag-link:active,
+.theme .download-row-klickbar:active,
+.theme .more-item:active,
+.theme .hint:active { filter: brightness(0.94); transform: scale(0.99); }
+.theme .chip:active,
+.theme .btn-primary:active,
+.theme .btn-link:active,
+.theme .status-btn:active,
+.theme .theme-option:active,
+.theme .stats-tab:active,
+.theme .bottom-nav a:active,
+.theme .anzahl-btn:active,
+.theme .now-btn:active,
+.theme .mehr-anzeigen-btn:active { filter: brightness(0.9); }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme * { transition: none !important; }
+  .theme .dashboard-card:active,
+  .theme .develop-card:active,
+  .theme .letzte-aufnahme:active,
+  .theme .eintrag-link:active,
+  .theme .download-row-klickbar:active,
+  .theme .more-item:active,
+  .theme .hint:active { transform: none; }
+}
