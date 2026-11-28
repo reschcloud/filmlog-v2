@@ -94,6 +94,8 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
   `Ersetzt: ADR-XXXX`.
 - **Kernprozess im Feld:** Ein Tap auf einen offenen Film öffnet immer direkt die Aufnahme; die
   Detailseite ist eine separate „Details“-Aktion (ADR-0001). Diese Regel nicht ohne neue ADR ändern.
+- Offene Prüfungen am Gerät und noch nicht entschiedene Vorschläge stehen in `docs/OFFENE-PUNKTE.md`;
+  erledigte Punkte dort löschen.
 
 ## Konventionen
 

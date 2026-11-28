@@ -208,6 +208,7 @@ frontend/   Vite + TypeScript, PWA                       → frontend/README.md
 client/     EXIF-Writer
 docs/API.md API-Vertrag
 docs/adr/  Architekturentscheidungen (ADRs)
+docs/OFFENE-PUNKTE.md  offene Prüfungen und Vorschläge
 ```
 
 ```bash
