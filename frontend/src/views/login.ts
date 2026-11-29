@@ -36,5 +36,6 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
       }
     });
   };
-  qs<HTMLInputElement>(form, "input[name=username]").focus();
+  // Auf Touch nicht automatisch fokussieren: Die Tastatur würde den Anmelden-Button verdecken.
+  if (window.matchMedia?.("(pointer: fine)").matches) qs<HTMLInputElement>(form, "input[name=username]").focus();
 }

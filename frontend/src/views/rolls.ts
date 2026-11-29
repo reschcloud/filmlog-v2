@@ -27,7 +27,6 @@ function rowHtml(r: Roll): string {
         ${statusDate ? `<div class="download-row-meta">${STATUS_DATE_LABEL[r.status]}: ${formatDate(statusDate)}</div>` : ""}
       </div>
       <div class="roll-actions">
-        ${r.status === "offen" ? `<a class="roll-details" href="#film/${r.number}" aria-label="Film #${r.number} Details">Details</a>` : ""}
         ${prev ? `<button type="button" class="status-btn status-btn-back" data-act="prev" data-roll="${r.number}">↩ ${escapeHtml(prev.label)}</button>` : ""}
         ${next ? `<button type="button" class="status-btn${r.status === "offen" ? " status-btn-quiet" : ""}" data-act="next" data-roll="${r.number}">${escapeHtml(next.label)}</button>` : ""}
       </div>
@@ -114,8 +113,9 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
     if (target.closest("a")) return;
     const row = target.closest<HTMLElement>(".roll-row");
     if (row) {
+      // Die Filmliste ist ein Nachschlageort: Ein Tap öffnet immer die Details (ADR-0032).
       const roll = rolls.find((r) => r.number === Number(row.dataset.roll));
-      if (roll) navigate(roll.status === "offen" ? `neue-aufnahme/${roll.number}` : `film/${roll.number}`);
+      if (roll) navigate(`film/${roll.number}`);
     }
   });
 

@@ -3,28 +3,19 @@ import { formatDate, formatMonth } from "../lib/dates";
 import { qs, qsa, setErrorState, setLoading } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import type { ViewContext } from "../lib/view";
-import type { FilmType, Stats, StatsItem } from "../types";
+import type { Stats, StatsItem } from "../types";
 
 type Range = "30" | "365" | "alle";
 
 let currentRange: Range = "30";
-
-function cornerClass(type: FilmType | string | undefined): string {
-  if (type === "sw") return "dashboard-typ-sw";
-  if (type === "farbe") return "dashboard-typ-farbe";
-  if (type === "dia") return "dashboard-typ-dia";
-  return "";
-}
 
 function ranking(title: string, items: StatsItem[]): string {
   if (!items.length) return "";
   const max = Math.max(1, ...items.map((i) => i.count));
   const rows = items
     .map((i) => {
-      const cls = cornerClass(i.type ?? i.key);
       return `
       <div class="stats-zeile">
-        ${cls ? `<div class="dashboard-typ-ecke ${cls}"></div>` : ""}
         <div class="stats-kopf">
           <span class="stats-name">${escapeHtml(i.name)}</span>
           <span class="stats-anzahl">${i.count}</span>
@@ -82,6 +73,10 @@ async function drawMap(container: HTMLElement, locations: Stats["locations"], al
   const [mod] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]);
   if (!alive() || !container.isConnected) return;
   const L = ((mod as unknown as { default?: typeof import("leaflet") }).default ?? mod) as typeof import("leaflet");
+  // Farben aus dem Theme lesen, damit Karte und Dunkel/Hell zusammenpassen.
+  const css = getComputedStyle(document.documentElement);
+  const markerColor = css.getPropertyValue("--red").trim() || "#b23c2a";
+  const markerStroke = css.getPropertyValue("--red-dim").trim() || "#7c2a1e";
   // Mausrad-Zoom erst nach einem Klick in die Karte (sonst "klaut" das Rad das Scrollen der Seite);
   // beim Verlassen der Karte wieder aus. Capture-Phase, damit auch Marker-Klicks aktivieren.
   const map = L.map(container, { scrollWheelZoom: false });
@@ -95,9 +90,9 @@ async function drawMap(container: HTMLElement, locations: Stats["locations"], al
   for (const p of pts) {
     const marker = L.circleMarker([p.lat, p.lon], {
       radius: 7,
-      color: "#7c2a1e",
+      color: markerStroke,
       weight: 2,
-      fillColor: "#b23c2a",
+      fillColor: markerColor,
       fillOpacity: 0.85,
     }).addTo(map);
     marker.bindPopup(
@@ -125,6 +120,15 @@ export async function renderStats(ctx: ViewContext): Promise<void> {
   const content = qs(el, "#statsContent");
   const tabs = qsa<HTMLButtonElement>(el, ".stats-tab");
   let seq = 0;
+  // Karte beim Verlassen der Ansicht abräumen; sonst hängen Leaflet-Listener am entfernten Knoten.
+  ctx.signal.addEventListener(
+    "abort",
+    () => {
+      activeMap?.remove();
+      activeMap = null;
+    },
+    { once: true },
+  );
 
   function mark(): void {
     tabs.forEach((t) => t.classList.toggle("aktiv", t.dataset.range === currentRange));

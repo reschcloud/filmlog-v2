@@ -178,7 +178,7 @@ export function renderSettings(ctx: ViewContext): void {
               <div class="cat-title">${escapeHtml(t.name)}</div>
               <div class="cat-sub">Erstellt ${escapeHtml(formatDateTime(t.created_at))} · Zuletzt benutzt ${t.last_used_at ? escapeHtml(formatDateTime(t.last_used_at)) : "nie"}</div>
             </div>
-            <button type="button" class="status-btn status-btn-back" data-revoke="${t.id}" data-name="${escapeHtml(t.name)}">Widerrufen</button>
+            <button type="button" class="status-btn status-btn-danger" data-revoke="${t.id}" data-name="${escapeHtml(t.name)}">Widerrufen</button>
           </li>`,
             )
             .join("")}</ul>`

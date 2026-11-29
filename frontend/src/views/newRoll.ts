@@ -1,6 +1,7 @@
 import { api, errMsg } from "../api";
 import { getCatalog, reloadCatalog } from "../lib/data";
 import { optionsHtml, qs, toast, withBusy } from "../lib/dom";
+import { escapeHtml } from "../lib/escape";
 import { navigate } from "../lib/nav";
 import { CAMERA_FORMATS, FILM_FORMATS, FILM_TYPES, TYPE_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
@@ -33,7 +34,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         </div>
         <label>Format<select id="qsFormat">${optionsHtml(FILM_FORMATS, "35mm")}</select></label>
         <div class="eintrag-form-aktionen">
-          <button type="button" class="btn-primary" id="qsSave">Anlegen</button>
+          <button type="button" class="status-btn" id="qsSave">Anlegen</button>
           <button type="button" class="eintrag-abbrechen-btn" id="qsCancel">Abbrechen</button>
         </div>
       </div>
@@ -49,13 +50,13 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         <label>Name<input type="text" id="qcName" placeholder="z. B. Zenit TTL"></label>
         <label>Format<select id="qcFormat">${optionsHtml(CAMERA_FORMATS, "35mm")}</select></label>
         <div class="eintrag-form-aktionen">
-          <button type="button" class="btn-primary" id="qcSave">Anlegen</button>
+          <button type="button" class="status-btn" id="qcSave">Anlegen</button>
           <button type="button" class="eintrag-abbrechen-btn" id="qcCancel">Abbrechen</button>
         </div>
       </div>
 
       <div class="field-row field-row-pair">
-        <label>Aufnahmen
+        <label>Kapazität
           <input type="number" name="capacity" id="capInput" min="1" max="999" step="1" inputmode="numeric" placeholder="z. B. 36" required>
         </label>
         <label><span>Ablaufjahr <span class="field-optional">(optional)</span></span>
@@ -83,7 +84,11 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
   try {
     catalog = (await getCatalog()).data;
   } catch (e) {
-    if (ctx.alive()) toast(`Auswahllisten konnten nicht geladen werden: ${errMsg(e)}`, "error");
+    if (ctx.alive()) {
+      el.innerHTML = `<h1 class="view-title">Neuer Film</h1>
+        <p class="error-msg">Auswahllisten konnten nicht geladen werden: ${escapeHtml(errMsg(e))}</p>
+        <p class="empty-state"><a class="text-link" href="#neuer-film">Erneut versuchen</a> · <a class="text-link" href="#start">Zurück zu Start</a></p>`;
+    }
     return;
   }
   if (!ctx.alive()) return;
@@ -110,6 +115,12 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
       : `<option value="">– keine Kamera –</option>`;
   }
 
+  // Vorbelegung darf getippte Werte nicht überschreiben.
+  let capTouched = false;
+  let expTouched = false;
+  capInput.addEventListener("input", () => (capTouched = true));
+  expInput.addEventListener("input", () => (expTouched = true));
+
   let seq = 0;
   async function suggest(): Promise<void> {
     const stockId = intOrNull(stockSel.value);
@@ -126,8 +137,8 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         { timeoutMs: 8000 },
       );
       if (my !== seq || !ctx.alive()) return;
-      if (s.capacity) capInput.value = String(s.capacity);
-      expInput.value = s.expiry_year ? String(s.expiry_year) : "";
+      if (!capTouched && s.capacity) capInput.value = String(s.capacity);
+      if (!expTouched) expInput.value = s.expiry_year ? String(s.expiry_year) : "";
       const type = s.type ?? stock?.type;
       const iso = s.iso ?? stock?.iso;
       info.textContent = `Typ: ${type ? (TYPE_LABELS[type] ?? type) : "–"}${iso ? ` · ISO ${iso}` : ""}`;
@@ -158,11 +169,11 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
 
   qs(el, "#addStockBtn").onclick = () => {
     quickStock.hidden = !quickStock.hidden;
-    if (!quickStock.hidden) qs<HTMLInputElement>(el, "#qsName").focus();
+    if (!quickStock.hidden) qs<HTMLInputElement>(el, "#qsName").focus({ preventScroll: true });
   };
   qs(el, "#addCamBtn").onclick = () => {
     quickCam.hidden = !quickCam.hidden;
-    if (!quickCam.hidden) qs<HTMLInputElement>(el, "#qcName").focus();
+    if (!quickCam.hidden) qs<HTMLInputElement>(el, "#qcName").focus({ preventScroll: true });
   };
   qs(el, "#qsCancel").onclick = () => (quickStock.hidden = true);
   qs(el, "#qcCancel").onclick = () => (quickCam.hidden = true);

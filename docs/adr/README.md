@@ -17,7 +17,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 
 | ADR | Entscheidung | Status |
 |---|---|---|
-| [0001](0001-offener-film-oeffnet-aufnahme.md) | Ein Tap auf einen offenen Film öffnet direkt die Aufnahme; Details sind eine Sekundäraktion. | Accepted |
+| [0001](0001-offener-film-oeffnet-aufnahme.md) | Ein Tap auf einen offenen Film öffnet direkt die Aufnahme; Details sind eine Sekundäraktion. | Accepted (Filmliste: 0032) |
 | [0002](0002-systemarchitektur.md) | FastAPI + SQLAlchemy 2 + SQLite/WAL und Vanilla TypeScript + Vite in einem Container. | Accepted |
 | [0003](0003-single-container-sqlite.md) | Eine Instanz, eine SQLite-Datei im Volume, Backup als Datei/`VACUUM INTO`. | Accepted |
 | [0004](0004-auth-single-user.md) | Single-User-Auth: Argon2, Session-Cookie, Bearer-Tokens, CSRF-Header. | Accepted |
@@ -45,8 +45,10 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0026](0026-auto-darstellung.md) | Auto-Darstellung folgt live der Systemeinstellung; Standard für neue Nutzer. | Accepted |
 | [0027](0027-kein-zurueck-pfeil.md) | Kein Zurück-Pfeil im Header; Navigation über Bottom-Nav, Marke und Systemgeste. | Accepted |
 | [0028](0028-iphone-grundregeln.md) | iPhone-Grundregeln: Hover nur für Zeiger, :active-Feedback, helle Controls auf Karten, Tastatur nur auf Absicht. | Accepted |
-| [0029](0029-aufnahme-ohne-layoutspruenge.md) | Aufnahme ohne Layout-Sprünge: fester Platz für Nachgeladenes, Leiste mit konstanter Höhe, Meldungen als Toast. | Accepted |
+| [0029](0029-aufnahme-ohne-layoutspruenge.md) | Aufnahme ohne Layout-Sprünge: fester Platz für Nachgeladenes, Leiste mit konstanter Höhe, Meldungen als Toast. | Accepted (Speicherleiste: 0031) |
 | [0030](0030-kompaktes-handy-layout.md) | Kompaktes Handy-Layout, Speicherbutton beim neuen Film im Formularfluss, nach einer Aufnahme zurück zu Start. | Accepted |
+| [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“) |
+| [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
 
 ## Vorlage
 

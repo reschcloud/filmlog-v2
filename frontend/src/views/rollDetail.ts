@@ -1,13 +1,14 @@
 import { api, errMsg } from "../api";
 import { getCatalog } from "../lib/data";
-import { nowTimeStr, todayStr } from "../lib/dates";
+import { formatDate, nowTimeStr, todayStr } from "../lib/dates";
 import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
 import { optionsHtml, qs, qsa, setErrorState, setLoading, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { navigate } from "../lib/nav";
+import { uuid } from "../lib/ids";
 import { listQueue, removeQueued, type QueueItem } from "../lib/queue";
 import { NEXT } from "../lib/rollStatus";
-import { expiryPillHtml, filmWithTypeHtml, frameMetaHtml, STATUS_LABELS, TYPE_LABELS } from "../lib/ui";
+import { expiryPillHtml, filmWithTypeHtml, frameMetaHtml, locationHtml, STATUS_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, Frame, RollDetail } from "../types";
 
@@ -79,6 +80,8 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
   let activeDraftKey: string | null = null;
   const metaKey = `${META_DRAFT}:${number}`;
   let scrollTo: { position: number; center: boolean } | null = null;
+  // Während eines Neuaufbaus nach dem Speichern darf nicht zusätzlich gescrollt werden.
+  let restoring = false;
 
   const wanted = parseInt(ctx.params[1] ?? "", 10);
   if (wanted >= 1 && roll.frames.some((f) => f.position === wanted)) {
@@ -90,12 +93,14 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
   const readOnly = (): boolean => roll.status === "archiviert";
 
   async function reload(): Promise<void> {
-    const y = window.scrollY;
     roll = await api.get<RollDetail>(`/api/v2/rolls/${number}`);
-    if (ctx.alive()) {
-      paint();
-      window.scrollTo(0, y);
-    }
+    if (!ctx.alive()) return;
+    // Position erst nach der Antwort lesen: Scrollen während des Requests bleibt so erhalten.
+    const y = window.scrollY;
+    restoring = true;
+    paint();
+    restoring = false;
+    requestAnimationFrame(() => window.scrollTo(0, y));
   }
 
   function lensOptions(selectedId: number | null | undefined, currentName: string | null | undefined): string {
@@ -132,46 +137,57 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
 
   function formHtml(typ: "edit" | "insert", pos: number): string {
     const title = typ === "edit" ? `Aufnahme ${pos} bearbeiten` : `Neue Aufnahme als Nr. ${pos}`;
+    // Gleicher Aufbau wie „Neue Aufnahme“ (ADR-0031): Motiv einzeilig, Details einklappbar, Speichern im Fluss.
     return `
-      <form class="card eintrag-form" data-typ="${typ}" data-pos="${pos}">
+      <form class="card eintrag-form frame-form" data-typ="${typ}" data-pos="${pos}" autocomplete="off">
         <div class="eintrag-form-titel">${title}</div>
-        <label>Motivbeschreibung
-          <textarea name="motif" rows="2" placeholder="z. B. Teich"></textarea>
-        </label>
-        <div class="field-row field-row-objektiv">
-          <label>Objektiv <select name="lens"></select></label>
-          <div class="blitz-feld">
-            <label class="blitz-toggle"><input type="checkbox" name="flash"> Blitz</label>
+        <div class="motif-field">
+          <label>Motivbeschreibung
+            <div class="motiv-row">
+              <input type="text" name="motif" placeholder="z. B. Teich" enterkeyhint="done" autocomplete="off">
+              <button type="button" class="now-btn" data-act="clear-motif" title="Motivbeschreibung leeren" aria-label="Motivbeschreibung leeren">Leeren</button>
+            </div>
+          </label>
+        </div>
+        <details class="frame-details" data-role="details">
+          <summary data-role="details-summary">Details</summary>
+          <div class="frame-details-body">
+            <div class="field-row field-row-pair">
+              <label>Belichtungszeit <select name="shutter"></select></label>
+              <label>Blende <select name="aperture"></select></label>
+            </div>
+            <div class="field-row field-row-objektiv">
+              <label>Objektiv <select name="lens"></select></label>
+              <div class="blitz-feld">
+                <label class="blitz-toggle"><input type="checkbox" name="flash"> Blitz</label>
+              </div>
+            </div>
+            <label>Ort <input type="text" name="location_text" placeholder="Ort (optional)" enterkeyhint="done" autocomplete="off"></label>
+            <div class="field-row">
+              <label>Datum <input type="date" name="date" required></label>
+              <label>Uhrzeit <input type="time" name="time" required></label>
+            </div>
+          </div>
+        </details>
+        <div class="save-bar">
+          <button type="submit" class="btn-primary">Speichern</button>
+          <div class="eintrag-zusatz-aktionen">
+            <button type="button" class="eintrag-zusatz-btn" data-act="cancel">Abbrechen</button>
+            ${
+              typ === "edit"
+                ? `<button type="button" class="eintrag-zusatz-btn" data-act="insert-before">Davor einfügen</button>
+                   <button type="button" class="eintrag-zusatz-btn" data-act="insert-after">Danach einfügen</button>
+                   <span class="eintrag-zusatz-del-row"><button type="button" class="eintrag-zusatz-btn eintrag-zusatz-del" data-act="del-form">Aufnahme löschen</button></span>`
+                : ""
+            }
           </div>
         </div>
-        <div class="field-row field-row-pair">
-          <label>Belichtungszeit <select name="shutter"></select></label>
-          <label>Blende <select name="aperture"></select></label>
-        </div>
-        <div class="field-row">
-          <label>Datum <input type="date" name="date" required></label>
-          <label>Uhrzeit <input type="time" name="time" required></label>
-        </div>
-        <label>Ort <input type="text" name="location_text" placeholder="Ort (nur Text)"></label>
-        <div class="eintrag-form-aktionen">
-          <button type="submit" class="btn-primary">Speichern</button>
-          <button type="button" class="eintrag-abbrechen-btn" data-act="cancel">Abbrechen</button>
-        </div>
-        ${
-          typ === "edit"
-            ? `<div class="eintrag-zusatz-aktionen">
-                 <button type="button" class="eintrag-zusatz-btn" data-act="insert-before">Davor einfügen</button>
-                 <button type="button" class="eintrag-zusatz-btn" data-act="insert-after">Danach einfügen</button>
-               </div>
-               <button type="button" class="eintrag-delete-btn" data-act="del-form">Aufnahme löschen</button>`
-            : ""
-        }
       </form>`;
   }
 
   function fillForm(form: HTMLFormElement, v: FormValues): void {
     const f = form.elements;
-    (f.namedItem("motif") as HTMLTextAreaElement).value = v.motif ?? "";
+    (f.namedItem("motif") as HTMLInputElement).value = v.motif ?? "";
     (f.namedItem("lens") as HTMLSelectElement).innerHTML = lensOptions(v.lens_id, v.lens_name);
     (f.namedItem("flash") as HTMLInputElement).checked = !!v.flash;
     (f.namedItem("shutter") as HTMLSelectElement).innerHTML = labelOptions(
@@ -205,7 +221,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       <form class="card eintrag-form" id="metaForm">
         <div class="eintrag-form-titel">Film bearbeiten</div>
         <div class="field-row">
-          <label>Anzahl Aufnahmen <input type="number" name="capacity" min="1" max="999" inputmode="numeric" value="${escapeHtml(roll.capacity)}" required></label>
+          <label>Kapazität <input type="number" name="capacity" min="1" max="999" inputmode="numeric" value="${escapeHtml(roll.capacity)}" required></label>
           <label>Ablaufjahr <input type="number" name="expiry_year" min="1900" max="2900" inputmode="numeric" value="${escapeHtml(roll.expiry_year ?? "")}"></label>
         </div>
         <label><span>ISO abweichend <span class="field-optional">(Push/Pull)</span></span>
@@ -223,11 +239,11 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
     const total = roll.frames.length;
     const next = NEXT[roll.status];
     const iso = roll.iso_override ?? roll.iso;
+    // Der Filmtyp steht schon als Marker im Titel (kein zweites „S/W“ als Wort).
     const info = [
       roll.camera.name,
       `${total}${roll.capacity ? `/${roll.capacity}` : ""} Aufnahmen`,
       STATUS_LABELS[roll.status],
-      TYPE_LABELS[roll.film_stock.type] ?? roll.film_stock.type,
       iso ? `ISO ${iso}${roll.iso_override ? " (abweichend)" : ""}` : "",
     ]
       .filter(Boolean)
@@ -320,7 +336,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
         await withBusy(statusBtn, async () => {
           try {
             await api.post(`/api/v2/rolls/${number}/status`, { status: step.to });
-            toast(`Film #${number}: ${step.label}.`, "ok");
+            toast(`Film #${number}: ${STATUS_LABELS[step.to]}.`, "ok");
             await reload();
           } catch (e) {
             toast(errMsg(e), "error");
@@ -412,7 +428,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
           }
         });
       };
-      metaForm.scrollIntoView({ block: "nearest" });
+      if (!restoring) metaForm.scrollIntoView({ block: "nearest" });
     }
 
     qsa<HTMLElement>(el, ".eintrag-klickbar").forEach((row) => {
@@ -439,7 +455,13 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
         if (!confirm("Nicht gesendete Aufnahme wirklich verwerfen?")) return;
         await withBusy(b, async () => {
           try {
-            await removeQueued(id);
+            const removed = await removeQueued(id);
+            if (!removed) {
+              // Schon gesendet: Die Zeile verschwindet, die Aufnahme bleibt im Log.
+              toast("Die Aufnahme wurde bereits gesendet.", "info");
+              await reload();
+              return;
+            }
             pendingItems = pendingItems.filter((i) => i.client_id !== id);
             const y = window.scrollY;
             paint();
@@ -472,7 +494,19 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       fillForm(form, draft);
       formDirty = true;
     }
-    if (!scrollTo) form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!scrollTo && !restoring) {
+      const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      form.scrollIntoView({ behavior: coarse ? "auto" : "smooth", block: "nearest" });
+    }
+    // Idempotent: Ein Retry nach Zeitüberschreitung legt keine zweite Aufnahme an.
+    const insertClientId = typ === "insert" ? uuid() : null;
+    form.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" || ev.isComposing) return;
+      if ((ev.target as HTMLElement).matches("input[type=text]")) {
+        ev.preventDefault();
+        (ev.target as HTMLElement).blur();
+      }
+    });
 
     const collect = (): FormValues => {
       const f = form.elements;
@@ -490,12 +524,37 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
         location_text: val("location_text"),
       };
     };
+    // Zusammenfassung wie im Aufnahmeformular: Datum/Uhrzeit und gesetzte Werte, höchstens zwei Zeilen.
+    const updateSummary = () => {
+      const f = form.elements;
+      const val = (n: string) => (f.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+      const parts: string[] = [];
+      parts.push(val("date") && val("time") ? `${formatDate(val("date"))} · ${val("time")}` : "Datum/Uhrzeit fehlen");
+      if (val("shutter")) parts.push(escapeHtml(val("shutter")));
+      if (val("aperture")) parts.push(escapeHtml(val("aperture")));
+      const lens = f.namedItem("lens") as HTMLSelectElement;
+      if (lens.value) parts.push(escapeHtml(lens.selectedOptions[0]?.textContent ?? "Objektiv"));
+      if ((f.namedItem("flash") as HTMLInputElement).checked) parts.push("Blitz");
+      const place = val("location_text").trim();
+      if (place) parts.push(locationHtml(place, null, null));
+      const summary = form.querySelector<HTMLElement>('[data-role="details-summary"]');
+      if (summary) summary.innerHTML = `<span class="details-label">Details</span><span class="details-sum">${parts.join(" · ")}</span>`;
+    };
     const persistDraft = () => {
       formDirty = true;
       saveDraft(draftKey, collect());
+      updateSummary();
     };
     form.addEventListener("input", persistDraft);
     form.addEventListener("change", persistDraft);
+    updateSummary();
+
+    qs(form, "[data-act=clear-motif]").onclick = () => {
+      const motif = form.elements.namedItem("motif") as HTMLInputElement;
+      motif.value = "";
+      persistDraft();
+      motif.focus();
+    };
 
     qs(form, "[data-act=cancel]").onclick = () => {
       clearDraft(draftKey);
@@ -549,6 +608,13 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       const lensId = intOrNull(val("lens"));
       const shutter = val("shutter") || null;
       const aperture = val("aperture") || null;
+      if (!base.date || !base.time) {
+        // Pflichtfelder liegen in den Details; sonst blockiert der Browser das Senden ohne Hinweis.
+        form.querySelector<HTMLDetailsElement>('[data-role="details"]')?.setAttribute("open", "");
+        (f.namedItem("date") as HTMLInputElement).scrollIntoView({ block: "nearest" });
+        toast("Bitte Datum und Uhrzeit angeben.", "error");
+        return;
+      }
       await withBusy(qs<HTMLButtonElement>(form, "[type=submit]"), async () => {
         try {
           if (typ === "edit") {
@@ -556,7 +622,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
             if (!frame) return;
             await api.patch(`/api/v2/frames/${frame.id}`, { ...base, lens_id: lensId, shutter, aperture });
           } else {
-            const body: Record<string, unknown> = { ...base, position: pos };
+            const body: Record<string, unknown> = { ...base, position: pos, client_id: insertClientId };
             if (!base.motif) delete body.motif;
             if (!base.location_text) delete body.location_text;
             if (lensId !== null) body.lens_id = lensId;

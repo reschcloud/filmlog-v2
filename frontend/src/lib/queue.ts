@@ -140,11 +140,22 @@ async function removeItem(clientId: string): Promise<void> {
   await run("readwrite", (s) => s.delete(clientId));
 }
 
-/** Eine noch nicht gesendete Aufnahme verwerfen (Undo nach Offline-Speichern). */
-export async function removeQueued(clientId: string): Promise<void> {
+/**
+ * Eine noch nicht gesendete Aufnahme verwerfen (Undo nach Offline-Speichern).
+ * Gibt false zurück, wenn sie schon gesendet wurde – dann gibt es nichts mehr zu widerrufen.
+ */
+export async function removeQueued(clientId: string): Promise<boolean> {
+  const queued = await run<QueueItem | undefined>("readonly", (s) => s.get(clientId) as IDBRequest<QueueItem | undefined>);
+  const failed = await run<FailedItem | undefined>(
+    "readonly",
+    (s) => s.get(clientId) as IDBRequest<FailedItem | undefined>,
+    FAILED,
+  );
+  if (!queued && !failed) return false;
   await removeItem(clientId);
   await run("readwrite", (s) => s.delete(clientId), FAILED);
   await notify();
+  return true;
 }
 
 async function moveToFailed(item: QueueItem, message: string): Promise<void> {

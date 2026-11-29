@@ -62,8 +62,10 @@ let activeView: AbortController | undefined;
 let loginShown = false;
 let loggedIn = false;
 
-function renderRoute(): void {
+/** keepScroll: Ansicht im Hintergrund auffrischen, ohne den Lesefluss nach oben zu werfen. */
+function renderRoute(keepScroll = false): void {
   if (!loggedIn) return;
+  const scrollY = keepScroll ? window.scrollY : 0;
   activeView?.abort();
   const { signal } = (activeView = new AbortController());
   const { name, params } = currentRoute();
@@ -83,10 +85,13 @@ function renderRoute(): void {
   const el = document.createElement("section");
   el.className = "view";
   app.replaceChildren(el);
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
   const ctx: ViewContext = { el, params, signal, alive: () => !signal.aborted && el.isConnected };
   Promise.resolve()
     .then(() => fn(ctx))
+    .then(() => {
+      if (keepScroll && ctx.alive()) requestAnimationFrame(() => window.scrollTo(0, scrollY));
+    })
     .catch((e: unknown) => {
       if (ctx.alive()) setErrorState(el, e);
     });
@@ -145,12 +150,15 @@ async function syncQueue(announce: boolean): Promise<void> {
 }
 
 function updateNet(): void {
-  netBadge.hidden = navigator.onLine;
+  // visibility statt hidden: Sonst wandert der Sende-Button bei jedem Verbindungswechsel.
+  const offline = !navigator.onLine;
+  netBadge.classList.toggle("is-offline", offline);
+  netBadge.setAttribute("aria-hidden", String(!offline));
 }
 
-setRerender(renderRoute);
+setRerender((keepScroll) => renderRoute(keepScroll));
 setUnauthorizedHandler(showLogin);
-window.addEventListener("hashchange", renderRoute);
+window.addEventListener("hashchange", () => renderRoute());
 
 // Auf der Startseite ändert der Logo-Klick den Hash nicht – dann nach oben scrollen.
 document.querySelector<HTMLAnchorElement>(".brand")?.addEventListener("click", () => {
@@ -163,7 +171,7 @@ window.addEventListener(EVT_QUEUE, () => void updateBadge());
 window.addEventListener(EVT_SYNCED, (ev) => {
   const res = (ev as CustomEvent<FlushResult>).detail;
   if (res.sent > 0) {
-    toast(`${res.sent} offline gespeicherte Eintragung${res.sent === 1 ? "" : "en"} gesendet.`, "ok");
+    toast(`${res.sent} offline gespeicherte Aufnahme${res.sent === 1 ? "" : "n"} gesendet.`, "ok");
   }
   if (res.dropped.length > 0) {
     toast(
@@ -173,7 +181,7 @@ window.addEventListener(EVT_SYNCED, (ev) => {
     );
   }
   const route = currentRoute().name;
-  if (route === "start" || route === "zuletzt") renderRoute();
+  if (route === "start" || route === "zuletzt") renderRoute(true);
 });
 
 queueBadge.addEventListener("click", () => void syncQueue(true));
@@ -191,6 +199,8 @@ updateNet();
 registerSW({ immediate: true });
 
 async function boot(): Promise<void> {
+  // Ohne Netz wartet fetchMe bis zu 6 s; bis dahin nicht leer starten.
+  app.innerHTML = `<p class="empty-state">Wird geladen …</p>`;
   const me = await fetchMe();
   if (me === "unauthorized") {
     showLogin();

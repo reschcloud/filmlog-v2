@@ -45,6 +45,9 @@ html {
   text-size-adjust: 100%;
   /* iOS: kein graues Tap-Rechteck; Rückmeldung kommt über :active. */
   -webkit-tap-highlight-color: transparent;
+  /* Fokussierte Felder nicht unter Statusleiste bzw. fester Navigation parken. */
+  scroll-padding-top: calc(env(safe-area-inset-top) + 8px);
+  scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
 }
 
 html, body {
@@ -54,6 +57,9 @@ html, body {
   color: var(--paper);
   font-family: var(--font-mono);
 }
+
+/* Kein Pull-to-Refresh mitten in der Eingabe; der Gummiband-Effekt verschiebt sonst feste Flächen. */
+body { overscroll-behavior-y: contain; }
 
 button, input, select, textarea { font: inherit; }
 
@@ -153,9 +159,6 @@ body {
 .nav-alert[hidden] { display: none; }
 .nav-visible #app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .nav-visible .toasts { bottom: calc(74px + env(safe-area-inset-bottom)); }
-.capture-mode .toasts {
-  bottom: calc(140px + var(--keyboard-offset, 0px) + env(safe-area-inset-bottom));
-}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -175,46 +178,6 @@ body {
   padding-left: clamp(16px, 5vw, 48px);
   padding-right: clamp(16px, 5vw, 48px);
 }
-
-/* ---- Startseite: Weiter-Aktion ---- */
-.continue-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 18px;
-  padding: 14px 16px;
-  background: var(--amber);
-  color: var(--ink);
-  border-radius: 4px;
-  text-decoration: none;
-}
-@media (hover: hover) { .continue-card:hover { background: var(--amber-bright); } }
-.continue-main { flex: 1; min-width: 0; }
-.continue-kicker {
-  font-family: var(--font-mono);
-  font-size: var(--small);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.continue-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--large);
-  overflow-wrap: anywhere;
-}
-.continue-meta {
-  font-family: var(--font-serif);
-  font-size: var(--medium);
-  margin-top: 2px;
-}
-.continue-arrow { flex-shrink: 0; font-size: 26px; }
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.section-head .dashboard-label { margin-top: 0; margin-bottom: 12px; }
 
 /* ---- Mehr-Seite ---- */
 .failed-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
@@ -559,7 +522,7 @@ body {
   gap: 8px;
   align-items: stretch;
 }
-.motiv-row textarea { flex: 1; min-width: 0; }
+.motiv-row input, .motiv-row textarea { flex: 1; min-width: 0; }
 
 .anzahl-stepper {
   display: flex;
@@ -586,17 +549,7 @@ body {
   appearance: none;
 }
 
-/* Aufnahmeformular: drei sichtbare Entscheidungen, Rest in Details. */
-.capture-when {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 17px;
-  color: var(--ink);
-}
+/* Aufnahmeformular: Motiv, Details und Speichern im normalen Formularfluss. */
 .frame-details { border-top: 1px solid var(--paper-dim); padding-top: 4px; }
 .frame-details summary {
   display: flex;
@@ -616,33 +569,18 @@ body {
 .frame-details[open] summary::before { content: "▾ "; }
 .frame-details-body { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
 
-/* Speicherleiste bleibt im Aufnahmeformular immer im Daumenbereich. */
-.frame-form { padding-bottom: 150px; }
+/* Speicherleiste hängt am Formular (nicht am Viewport, an der Tastatur oder am unteren Rand). */
 .save-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transform: translateY(calc(-1 * var(--keyboard-offset, 0px)));
-  z-index: 40;
-  background: var(--paper);
   border-top: 1px solid var(--paper-dim);
-  box-shadow: 0 -8px 20px rgba(0,0,0,0.18);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-top: 12px;
 }
 .save-bar-inner {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 10px clamp(16px, 5vw, 48px);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .save-bar-main { display: flex; align-items: center; gap: 10px; }
 .save-bar-main .anzahl-stepper { flex: 1; min-width: 0; }
-.save-full { margin: 0; color: var(--red-dim); }
 .save-bar .btn-primary { width: 100%; }
 
 button, .anzahl-btn, .add-btn {
@@ -698,42 +636,22 @@ button, .anzahl-btn, .add-btn {
   transition: background .15s ease;
 }
 
-.dashboard-typ-ecke {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 26px;
-  height: 26px;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-/* S/W: schwarz-weisse Streifen in derselben Richtung wie beim Farbsymbol (5 Baender, aussen schwarz) */
-.dashboard-typ-ecke.dashboard-typ-sw {
-  background: linear-gradient(135deg,
-    #1a1a1a 0%, #1a1a1a 10%,
-    #ffffff 10%, #ffffff 20%,
-    #1a1a1a 20%, #1a1a1a 30%,
-    #ffffff 30%, #ffffff 40%,
-    #1a1a1a 40%, #1a1a1a 50%);
-}
-.dashboard-typ-ecke.dashboard-typ-farbe {
-  background: linear-gradient(135deg, #e63946, #f9e14c, #2a9d8f, #457b9d, #7b4fa3);
-}
+/* Voller Film: Abschließen direkt auf der Karte, im Stil der übrigen Buttons. */
 .dashboard-done-btn {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  align-self: flex-start;
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 14px;
   border: none;
-  background: var(--amber);
-  color: var(--bg);
-  font-size: var(--large);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--small);
   font-weight: 700;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
-@media (hover: hover) { .dashboard-done-btn:hover { background: var(--red); color: var(--paper); } }
+@media (hover: hover) { .dashboard-done-btn:hover { background: var(--paper-dim); } }
 
 .dashboard-info {
   display: flex;
@@ -802,54 +720,15 @@ button, .anzahl-btn, .add-btn {
   background: var(--amber);
   border-radius: 999px;
 }
-.dashboard-fill-bar.dashboard-fill-voll { background: var(--red); }
 
 .dashboard-max {
   font-size: 0.6em;
   color: var(--ink-soft);
 }
 
-.frisch-punkt {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #4caf50;
-  margin-left: 6px;
-  vertical-align: middle;
-  animation: frisch-pulse 2s ease-in-out infinite;
-}
-
-@keyframes frisch-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.55); }
-  50% { box-shadow: 0 0 0 6px rgba(76, 175, 80, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .frisch-punkt { animation: none; }
-}
-
-/* ---- Protokolle: Karte antippbar + Stift-Button ---- */
+/* ---- Protokolle: Karte antippbar ---- */
 .download-row-klickbar { cursor: pointer; }
 @media (hover: hover) { .download-row-klickbar:hover { background: var(--paper-dim); } }
-
-/* ---- Film-Detail: Aufnahmen ansehen, bearbeiten, einfügen, löschen ---- */
-.detail-zurueck {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  background: none;
-  border: none;
-  padding: 4px 0;
-  margin-top: 4px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--medium);
-  text-transform: uppercase;
-  color: var(--paper-dim);
-  cursor: pointer;
-}
-@media (hover: hover) { .detail-zurueck:hover { color: var(--amber-bright); } }
 
 .eintraege-liste {
   display: flex;
@@ -894,58 +773,8 @@ button, .anzahl-btn, .add-btn {
   color: var(--ink-soft);
   margin-top: 2px;
 }
-.eintrag-aktionen {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-.eintrag-edit-btn, .eintrag-del-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  font-size: 16px;
-  cursor: pointer;
-}
-@media (hover: hover) { .eintrag-edit-btn:hover, .eintrag-del-btn:hover { background: var(--paper-dim); } }
-
 /* Einfüge-Streifen zwischen den Aufnahmen */
 .eintrag-klickbar { cursor: pointer; }
-.eintrag-insert-btn {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: none;
-  border: 1px dashed var(--paper-dim);
-  color: var(--ink-soft);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-@media (hover: hover) { .eintrag-insert-btn:hover { color: var(--red-dim); border-color: var(--red-dim); } }
-.eintrag-delete-btn {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 8px 14px;
-  background: none;
-  border: 1px solid var(--red-dim);
-  border-radius: 999px;
-  color: var(--red-dim);
-  font-family: var(--font-display);
-  font-size: var(--small);
-  font-weight: 700;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-@media (hover: hover) { .eintrag-delete-btn:hover { background: var(--red-dim); color: var(--paper); } }
-
 /* Inline-Formular (Bearbeiten/Einfügen) nutzt das Karten-Layout, aber ohne roten Rand/Schatten */
 .eintrag-form {
   box-shadow: none;
@@ -1019,12 +848,6 @@ button, .anzahl-btn, .add-btn {
   gap: 8px;
   margin: 4px 0 18px;
 }
-.stats-tabs.filter-sticky {
-  background: var(--bg);
-  margin: 0 0 12px;
-  padding: 6px 0 10px;
-}
-
 .archiv-toggle.filter-sticky {
   background: var(--bg);
   padding: 6px 0;
@@ -1090,11 +913,6 @@ button, .anzahl-btn, .add-btn {
   position: relative;
   padding: 10px 16px 7px;
 }
-/* Typ-Ecke in den flacheren Zeilen kleiner, damit sie im gleichen Verhaeltnis zur Zeile bleibt und den Namen nicht beruehrt */
-.stats-zeile .dashboard-typ-ecke {
-  width: 20px;
-  height: 20px;
-}
 .stats-zeile + .stats-zeile { border-top: 1px solid var(--paper-dim); }
 .stats-kopf {
   display: flex;
@@ -1124,7 +942,7 @@ button, .anzahl-btn, .add-btn {
    ===================================================================== */
 
 a { color: inherit; }
-a.brand, a.letzte-aufnahme, a.hint, a.eintrag-link, a.detail-zurueck, a.status-btn, a.btn-link {
+a.brand, a.letzte-aufnahme, a.hint, a.eintrag-link, a.status-btn, a.btn-link {
   text-decoration: none;
 }
 a.letzte-aufnahme { color: inherit; display: block; position: relative; }
@@ -1141,7 +959,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   border: none; border-radius: 999px; padding: 10px 12px 7px; cursor: pointer;
   white-space: nowrap;
 }
-.queue-badge[hidden], .net-badge[hidden] { display: none; }
+.queue-badge[hidden] { display: none; }
 .net-badge {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   font-family: var(--font-mono); font-size: var(--x-small); font-weight: 700;
@@ -1209,7 +1027,6 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 
 /* Dashboard */
 .dashboard-card:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.dashboard-typ-ecke.dashboard-typ-dia { background: linear-gradient(135deg, #2a4d8f 0 50%, #e8c33a 50% 100%); }
 .hint-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; }
 .hint {
   display: flex; align-items: center; gap: 10px;
@@ -1217,22 +1034,11 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   padding: 10px 12px; color: var(--paper); font-family: var(--font-serif); font-size: var(--medium);
 }
 @media (hover: hover) { .hint:hover { background: rgba(198,138,46,0.18); } }
-.hint-icon { font-size: 18px; }
 
 
 /* Rollen-Liste */
 .roll-row { align-items: flex-start; }
 .roll-row .download-row-info { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
-.roll-details {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 8px;
-  font-family: var(--font-mono);
-  font-size: var(--small);
-  color: var(--red-dim);
-  text-decoration: underline;
-}
 .roll-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; }
 .status-btn {
   font-family: var(--font-display); font-size: var(--small); font-weight: 700;
@@ -1252,7 +1058,6 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 @media (hover: hover) { .eintrag-link:hover { background: var(--paper-dim); } }
 
 /* Film-Detail */
-.detail-title .dashboard-typ-ecke { position: static; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; align-items: center; }
 .detail-csv-btn {
   width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
@@ -1278,6 +1083,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 .suggest-list {
   display: flex; flex-direction: column; background: #fffdf8;
   border: 1px solid var(--paper-dim); border-radius: 2px; max-height: 240px; overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .suggest-list[hidden] { display: none; }
 .suggest-item {
@@ -1311,7 +1117,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 .dist-fill { display: block; height: 100%; background: var(--red); }
 .dist-count { font-family: var(--font-display); font-weight: 700; color: var(--red); text-align: right; font-size: var(--medium); }
 .month-chart { padding: 12px 8px 8px; }
-.month-scroll { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding-bottom: 4px; }
+.month-scroll { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
 .month-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 38px; gap: 3px; }
 .month-bar { display: block; width: 100%; background: var(--amber); border-radius: 2px 2px 0 0; max-height: 100px; }
 .month-val { font-family: var(--font-display); font-weight: 700; font-size: var(--small); color: var(--red); }
@@ -1368,8 +1174,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 
 @media (max-width: 400px) {
   .app-header, #app { padding-left: 12px; padding-right: 12px; }
-  .save-bar-inner { padding-left: 12px; padding-right: 12px; }
-  .dist-row { grid-template-columns: 56px 1fr 30px; }
+  .dist-row { grid-template-columns: minmax(52px, auto) 1fr auto; }
   .queue-badge { padding: 9px 10px 6px; }
 }
 @media (max-width: 340px) {

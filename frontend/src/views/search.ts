@@ -147,5 +147,6 @@ export function renderSearch(ctx: ViewContext): void {
     }
   });
   if (lastQuery) void run();
-  else input.focus();
+  // Nur mit Maus/Tastatur automatisch fokussieren; auf Touch öffnet das ungefragt die Tastatur.
+  else if (window.matchMedia?.("(pointer: fine)").matches) input.focus();
 }

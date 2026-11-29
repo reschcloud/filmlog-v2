@@ -7,7 +7,7 @@ import { escapeHtml } from "../lib/escape";
 import { uuid } from "../lib/ids";
 import { currentRoute, navigate } from "../lib/nav";
 import { enqueue, flushQueue, queueCount, queuedFramesByRoll, removeQueued } from "../lib/queue";
-import { locationHtml, pinIconHtml } from "../lib/ui";
+import { filmWithTypeHtml, locationHtml, pinIconHtml } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, CreateFramePayload, Dashboard, Frame, FrameSuggestion, PlaceSuggestion } from "../types";
 
@@ -19,7 +19,8 @@ const CAPTURE_TIMEOUT_MS = 3000;
 
 function refreshFrameList(): void {
   const { name } = currentRoute();
-  if (name === "start" || name === "zuletzt") navigate(name);
+  // Leseposition halten: Das Verwerfen einer Offline-Aufnahme soll nicht nach oben springen.
+  if (name === "start" || name === "zuletzt") navigate(name, true);
 }
 
 /** Blenden einheitlich mit kleinem f: "F/8", "f8", "8" -> "f/8". */
@@ -59,40 +60,60 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     catalog = c.data;
     stale = d.stale || c.stale;
   } catch (e) {
-    if (ctx.alive()) el.innerHTML = `<p class="error-msg">${escapeHtml(errMsg(e))}</p>`;
+    if (ctx.alive()) {
+      el.innerHTML = `<h1 class="view-title">Neue Aufnahme</h1>
+        <p class="error-msg">${escapeHtml(errMsg(e))}</p>
+        <p class="empty-state"><a class="text-link" href="#start">Zurück zu Start</a></p>`;
+    }
     return;
   }
   if (!ctx.alive()) return;
 
-  if (!dash.open_rolls.length) {
+  // Der Film steht über die Adresse fest (Einstieg immer filmbezogen, ADR-0021/0031).
+  const wanted = ctx.params[0];
+  let roll = wanted ? dash.open_rolls.find((r) => String(r.number) === wanted) : undefined;
+  if (!roll && dash.open_rolls.length === 1) roll = dash.open_rolls[0];
+
+  if (!roll) {
     el.innerHTML = `
       <h1 class="view-title">Neue Aufnahme</h1>
-      <p class="empty-state">Kein offener Film – bitte zuerst einen <a class="text-link" href="#neuer-film">neuen Film anlegen</a>.</p>`;
+      ${
+        wanted
+          ? `<p class="empty-state">Film #${escapeHtml(wanted)} ist nicht offen. <a class="text-link" href="#filme">Zu den Filmen</a></p>`
+          : dash.open_rolls.length
+            ? `<p class="view-hint">Welcher Film?</p>
+               <div class="dashboard-grid">${dash.open_rolls
+                 .map(
+                   (r) => `<a class="dashboard-card" href="#neue-aufnahme/${r.number}">
+                     <div class="dashboard-info">
+                       <div class="dashboard-kamera">${escapeHtml(r.camera.name)}</div>
+                       <div class="dashboard-film">${filmWithTypeHtml(r.film_stock.name, r.film_stock.type)}</div>
+                     </div>
+                     <div class="dashboard-right">
+                       <div class="dashboard-count">${r.frame_count}${r.capacity ? `<span class="dashboard-max">/${r.capacity}</span>` : ""}</div>
+                     </div>
+                   </a>`,
+                 )
+                 .join("")}</div>`
+            : `<p class="empty-state">Kein offener Film – bitte zuerst einen <a class="text-link" href="#neuer-film">neuen Film anlegen</a>.</p>`
+      }
+      <p class="empty-state"><a class="text-link" href="#start">Zurück zu Start</a></p>`;
     return;
   }
 
+  const rollTarget = roll;
   const queued = await queuedFramesByRoll();
   if (!ctx.alive()) return;
 
   el.innerHTML = `
     ${stale ? `<p class="offline-note">Offline – gespeicherte Auswahllisten. Aufnahmen werden lokal gespeichert und später gesendet.</p>` : ""}
+    <h1 class="view-title">Neue Aufnahme</h1>
+    <p class="capture-roll">${escapeHtml(rollTarget.camera.name)} · ${filmWithTypeHtml(rollTarget.film_stock.name, rollTarget.film_stock.type)} · #${rollTarget.number}</p>
     <form id="frameForm" class="card frame-form" autocomplete="off">
-      <label>Kamera / Film
-        <select name="roll" id="rollSel" required>
-          ${dash.open_rolls
-            .map((r) => {
-              const n = r.frame_count + (queued.get(r.number) ?? 0);
-              const full = r.capacity && n >= r.capacity;
-              return `<option value="${r.number}">#${r.number} · ${escapeHtml(r.film_stock.name)}${full ? " · voll" : ""}</option>`;
-            })
-            .join("")}
-        </select>
-      </label>
-
       <div class="motif-field">
         <label>Motivbeschreibung
           <div class="motiv-row">
-            <textarea name="motif" id="motifInput" rows="1" placeholder="z. B. Teich" enterkeyhint="done"></textarea>
+            <input type="text" name="motif" id="motifInput" placeholder="z. B. Teich" enterkeyhint="done" autocomplete="off">
             <button type="button" class="now-btn" id="motifClear" title="Motivbeschreibung leeren" aria-label="Motivbeschreibung leeren">Leeren</button>
           </div>
         </label>
@@ -102,14 +123,18 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
       <!-- Zeile behält immer ihre Höhe: Ein- und Ausblenden darf das Formular nicht verschieben. -->
       <div class="chip-row chip-scroll motif-recent is-empty" id="motifRecent" aria-hidden="true"></div>
 
-      <button type="button" class="capture-when" id="whenBtn" aria-controls="frameDetails">
-        <span id="whenText"></span>
-        <span class="capture-when-edit">ändern</span>
-      </button>
-
       <details class="frame-details" id="frameDetails">
         <summary id="detailsSummary">Details</summary>
         <div class="frame-details-body">
+          <div class="field-row field-row-pair">
+            <label>Belichtungszeit
+              <select name="shutter" id="shutterSel"></select>
+            </label>
+            <label>Blende
+              <select name="aperture" id="apertureSel"></select>
+            </label>
+          </div>
+
           <div class="field-row field-row-objektiv">
             <label>Objektiv
               <select name="lens" id="lensSel"></select>
@@ -122,17 +147,8 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
             </div>
           </div>
 
-          <div class="field-row field-row-pair">
-            <label>Belichtungszeit
-              <select name="shutter" id="shutterSel"></select>
-            </label>
-            <label>Blende
-              <select name="aperture" id="apertureSel"></select>
-            </label>
-          </div>
-
           <label>Ort
-            <input type="text" name="place" id="placeInput" placeholder="wird per GPS ermittelt, bei Bedarf anpassen">
+            <input type="text" name="place" id="placeInput" placeholder="Ort (optional)" enterkeyhint="done" autocomplete="off">
             <!-- Eine Zeile fester Höhe: erst GPS-Status, dann Ortsvorschläge. -->
             <span class="chip-row chip-scroll place-chips" id="placeChips"><span class="field-note">GPS wird ermittelt …</span></span>
           </label>
@@ -167,8 +183,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     </form>`;
 
   const form = qs<HTMLFormElement>(el, "#frameForm");
-  const rollSel = qs<HTMLSelectElement>(el, "#rollSel");
-  const motif = qs<HTMLTextAreaElement>(el, "#motifInput");
+  const motif = qs<HTMLInputElement>(el, "#motifInput");
   const motifSuggest = qs(el, "#motifSuggest");
   const motifRecent = qs(el, "#motifRecent");
   const lensSel = qs<HTMLSelectElement>(el, "#lensSel");
@@ -181,36 +196,32 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   const timeInput = qs<HTMLInputElement>(el, "#timeInput");
   const countInput = qs<HTMLInputElement>(el, "#countInput");
   const posNote = qs(el, "#posNote");
-  const whenText = qs(el, "#whenText");
   const frameDetails = qs<HTMLDetailsElement>(el, "#frameDetails");
   const detailsSummary = qs(el, "#detailsSummary");
   const submits = qsa<HTMLButtonElement>(form, "button[type=submit]");
   let lat: number | null = null;
   let lon: number | null = null;
 
-  const updateWhen = () => {
-    whenText.textContent =
-      dateInput.value && timeInput.value
-        ? `${formatDate(dateInput.value)} · ${timeInput.value}`
-        : "Datum/Uhrzeit fehlen";
-  };
   const updateDetailsSummary = () => {
     const parts: string[] = [];
-    if (lensSel.value) parts.push(escapeHtml(lensSel.selectedOptions[0]?.textContent ?? "Objektiv"));
+    parts.push(
+      dateInput.value && timeInput.value
+        ? `${formatDate(dateInput.value)} · ${timeInput.value}`
+        : "Datum/Uhrzeit fehlen",
+    );
     if (shutterSel.value) parts.push(escapeHtml(shutterSel.value));
     if (apertureSel.value) parts.push(escapeHtml(apertureSel.value));
+    if (lensSel.value) parts.push(escapeHtml(lensSel.selectedOptions[0]?.textContent ?? "Objektiv"));
     if (flashChk.checked) parts.push("Blitz");
     const place = locationHtml(placeInput.value, lat, lon);
     if (place) parts.push(place);
-    // Die Zusammenfassung steht nur im zugeklappten Zustand (CSS) und ist auf zwei Zeilen begrenzt.
-    detailsSummary.innerHTML = `<span>Details</span>${parts.length ? `<span class="details-sum">${parts.join(" · ")}</span>` : ""}`;
+    // Eine Zeile für das Aufklappen, feste Höhe für zwei Zeilen (ADR-0031).
+    detailsSummary.innerHTML = `<span class="details-label">Details</span><span class="details-sum">${parts.join(" · ")}</span>`;
   };
 
-  const selectedRoll = () => dash.open_rolls.find((r) => r.number === Number(rollSel.value));
   const updateRollMeta = () => {
-    const r = selectedRoll();
-    const n = (r?.frame_count ?? 0) + (queued.get(Number(rollSel.value)) ?? 0);
-    const cap = r?.capacity ?? 0;
+    const n = rollTarget.frame_count + (queued.get(rollTarget.number) ?? 0);
+    const cap = rollTarget.capacity ?? 0;
     const full = !!cap && n >= cap;
     // Feste Breite neben dem Zähler: Ein „voll“-Hinweis ändert die Höhe der Leiste nicht.
     posNote.classList.toggle("is-full", full);
@@ -218,26 +229,11 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     posNote.innerHTML = `<span class="save-pos-num">Nr. ${n + 1}</span><span class="save-pos-sub">${
       full ? "Bonus" : cap ? `von ${cap}` : ""
     }</span>`;
-    const opt = rollSel.selectedOptions[0];
-    if (opt && r) {
-      opt.textContent = `#${r.number} · ${r.film_stock.name}${full ? " · voll" : ""}`;
-    }
   };
 
-  const wanted = ctx.params[0];
-  const wantedRoll = wanted && dash.open_rolls.some((r) => String(r.number) === wanted) ? wanted : "";
-  if (wantedRoll) rollSel.value = wantedRoll;
   const savedDraft = loadDraft<FrameDraft>(DRAFT_KEY);
-  if (savedDraft && !dash.open_rolls.some((r) => String(r.number) === savedDraft.roll)) {
-    clearDraft(DRAFT_KEY);
-  }
-  const draft =
-    savedDraft &&
-    dash.open_rolls.some((r) => String(r.number) === savedDraft.roll) &&
-    (!wantedRoll || wantedRoll === savedDraft.roll)
-      ? savedDraft
-      : null;
-  if (draft) rollSel.value = draft.roll;
+  const draft = savedDraft && savedDraft.roll === String(rollTarget.number) ? savedDraft : null;
+  if (savedDraft && !draft) clearDraft(DRAFT_KEY);
   updateRollMeta();
 
   // ---- Datum / Uhrzeit ----
@@ -245,7 +241,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   const setNow = () => {
     dateInput.value = todayStr();
     timeInput.value = nowTimeStr();
-    updateWhen();
+    updateDetailsSummary();
   };
   setNow();
   if (draft?.date) {
@@ -256,14 +252,9 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     timeInput.value = draft.time;
     dtTouched = true;
   }
-  updateWhen();
+  updateDetailsSummary();
   dateInput.addEventListener("input", () => (dtTouched = true));
   timeInput.addEventListener("input", () => (dtTouched = true));
-  // Datum/Uhrzeit-Zeile öffnet die Details und springt zum Datum (ohne Tastatur/Picker zu öffnen).
-  qs(el, "#whenBtn").onclick = () => {
-    frameDetails.open = true;
-    dateInput.scrollIntoView({ block: "center", behavior: "smooth" });
-  };
   qs(el, "#nowBtn").onclick = () => {
     setNow();
     dtTouched = false;
@@ -378,7 +369,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     } catch {
       s = cached;
     }
-    if (!ctx.alive() || String(roll) !== rollSel.value) return;
+    if (!ctx.alive()) return;
     // Unverändert: nicht erneut befüllen (ein offener iOS-Picker würde sonst geschlossen).
     if (cached && JSON.stringify(s) === JSON.stringify(cached)) return;
     fillFromSuggestion(s);
@@ -415,14 +406,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     apertureTouched = true;
   }
   updateDetailsSummary();
-  rollSel.onchange = () => {
-    lensTouched = false;
-    shutterTouched = false;
-    apertureTouched = false;
-    updateRollMeta();
-    void applySuggestion(Number(rollSel.value));
-  };
-  void applySuggestion(Number(rollSel.value));
+  void applySuggestion(rollTarget.number);
 
   // ---- Motiv ----
   // Auf Touch-Geräten öffnet focus() die Tastatur und verdeckt das Formular. Nach einer
@@ -470,13 +454,20 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     motifSuggest.hidden = true;
     motif.blur();
   });
-  motif.addEventListener("blur", () => window.setTimeout(() => (motifSuggest.hidden = true), 150));
+  // Kurze Schonfrist für den Tap: Ein langsamer Finger (Handschuh) darf die Liste nicht vorher entfernen.
+  let suggestHideTimer = 0;
+  motif.addEventListener("blur", () => {
+    window.clearTimeout(suggestHideTimer);
+    suggestHideTimer = window.setTimeout(() => (motifSuggest.hidden = true), 150);
+  });
+  motifSuggest.addEventListener("pointerdown", () => window.clearTimeout(suggestHideTimer));
   // Auswahl bei "click" statt "pointerdown": Die Liste bleibt bis zum Klick sichtbar, dadurch landet
   // der Klick auf dem Button und nicht (Ghost-Klick) auf dem dahinterliegenden Formularfeld. preventDefault
-  // unterbindet zudem, dass das umgebende <label> das Textarea fokussiert (iOS-Tastatur geht sonst auf).
+  // unterbindet zudem, dass das umgebende <label> das Textfeld fokussiert (iOS-Tastatur geht sonst auf).
   motifSuggest.addEventListener("click", (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>(".suggest-item");
     if (!btn) return;
+    window.clearTimeout(suggestHideTimer);
     ev.preventDefault();
     motif.value = btn.dataset.m ?? "";
     motifSuggest.hidden = true;
@@ -500,6 +491,12 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     updateDetailsSummary();
   };
   placeInput.addEventListener("input", () => (autoPlace = ""));
+  // Return schließt nur die Tastatur – sonst würde das Formular die Aufnahme speichern.
+  placeInput.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || ev.isComposing) return;
+    ev.preventDefault();
+    placeInput.blur();
+  });
   const setGpsNote = (html: string) => {
     placeChips.innerHTML = `<span class="field-note">${html}</span>`;
   };
@@ -553,11 +550,11 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   // ---- Speichern ----
   form.onsubmit = async (ev) => {
     ev.preventDefault();
-    const roll = Number(rollSel.value);
-    // Fehler als Toast über der Leiste: Eine Meldung oben im Formular würde alles nach unten schieben.
-    if (!roll) return toast("Bitte einen Film auswählen.", "error");
+    const roll = rollTarget.number;
+    // Fehler als Toast: Eine Meldung im Formular würde die Speicherleiste verschieben (ADR-0031).
     if (!dateInput.value || !timeInput.value) {
       frameDetails.open = true;
+      dateInput.scrollIntoView({ block: "nearest" });
       return toast("Bitte Datum und Uhrzeit angeben.", "error");
     }
     const now = Date.now();
@@ -584,17 +581,19 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     if (Number.isFinite(lensId)) payload.lens_id = lensId;
     if (shutterSel.value) payload.shutter = shutterSel.value;
     if (apertureSel.value) payload.aperture = apertureSel.value;
-    const rollInfo = dash.open_rolls.find((r) => r.number === roll);
-    const label = m || `${rollInfo?.camera.name ?? "Film"} #${roll}`;
+    const label = m || `${rollTarget.camera.name} #${roll}`;
     const finishSave = (message: string, action?: ToastAction) => {
-      if (ctx.alive()) {
-        if (document.activeElement instanceof HTMLElement && form.contains(document.activeElement)) {
-          document.activeElement.blur();
-        }
-        clearDraft(DRAFT_KEY);
-        navigate("start");
+      if (!ctx.alive()) return;
+      if (document.activeElement instanceof HTMLElement && form.contains(document.activeElement)) {
+        document.activeElement.blur();
       }
+      clearDraft(DRAFT_KEY);
+      // Erst die Aufnahme-Klassen lösen: Sonst entsteht der Toast noch mit Tastatur-Versatz und springt.
+      document.documentElement.style.removeProperty("--keyboard-offset");
+      document.body.classList.remove("capture-mode");
+      document.body.classList.add("nav-visible");
       toast(message, "ok", action ? 9000 : 5000, action, SAVE_TOAST);
+      navigate("start");
     };
 
     const saveOffline = async () => {
@@ -608,9 +607,15 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
               label: "Rückgängig",
               onClick: async () => {
                 try {
-                  await removeQueued(clientId);
+                  const removed = await removeQueued(clientId);
                   refreshFrameList();
-                  toast("Offline-Aufnahme verworfen.", "ok", 3500, undefined, SAVE_TOAST);
+                  toast(
+                    removed ? "Offline-Aufnahme verworfen." : "Die Aufnahme wurde bereits gesendet.",
+                    removed ? "ok" : "info",
+                    3500,
+                    undefined,
+                    SAVE_TOAST,
+                  );
                 } catch (e) {
                   toast(errMsg(e), "error");
                 }
@@ -662,7 +667,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   };
 
   const draftData = (): FrameDraft => ({
-    roll: rollSel.value,
+    roll: String(rollTarget.number),
     motif: motif.value,
     lens: lensSel.value,
     flash: flashChk.checked,
@@ -675,22 +680,32 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   });
   const persistDraft = () => {
     saveDraft(DRAFT_KEY, draftData());
-    updateWhen();
     updateDetailsSummary();
   };
   form.addEventListener("input", persistDraft);
   form.addEventListener("change", persistDraft);
 
-  // Vorschlagsliste endet über der Speicherleiste statt dahinter (bei offener Tastatur ist wenig Platz).
-  const saveBar = qs(el, ".save-bar");
+  // Vorschlagsliste endet vor dem unteren Rand (bzw. der Tastatur) und schneidet keine halbe Zeile an.
   const motifField = qs(el, ".motif-field");
   function fitSuggest(): void {
     if (motifSuggest.hidden) return;
-    const barTop = saveBar.getBoundingClientRect().top;
     const listTop = motifField.getBoundingClientRect().bottom;
-    const space = barTop > listTop ? barTop - listTop - 8 : 240;
-    motifSuggest.style.maxHeight = `${Math.round(Math.max(132, Math.min(240, space)))}px`;
+    const space = window.innerHeight - listTop - 12;
+    const rows = Math.max(2, Math.min(3, Math.floor(space / 40)));
+    motifSuggest.style.maxHeight = `${rows * 40}px`;
   }
+  let suggestRaf = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (suggestRaf) return;
+      suggestRaf = requestAnimationFrame(() => {
+        suggestRaf = 0;
+        fitSuggest();
+      });
+    },
+    { passive: true, signal },
+  );
 
   // Auf iOS liegt eine fixe Leiste sonst hinter der Tastatur. Pro Frame höchstens einmal und nur bei
   // echter Änderung setzen; die Leiste wird per transform verschoben (kein Layout, weniger Ruckeln).
@@ -712,6 +727,8 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   vv?.addEventListener("scroll", updateKeyboardOffset, { signal });
   signal.addEventListener("abort", () => {
     cancelAnimationFrame(raf);
+    cancelAnimationFrame(suggestRaf);
+    window.clearTimeout(suggestHideTimer);
     document.documentElement.style.removeProperty("--keyboard-offset");
   }, { once: true });
   applyKeyboardOffset();

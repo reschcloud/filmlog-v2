@@ -25,7 +25,7 @@ export async function renderMore(ctx: ViewContext): Promise<void> {
                    </div>
                    <div class="failed-actions">
                      <button type="button" class="status-btn" data-retry="${escapeHtml(i.client_id)}">Erneut senden</button>
-                     <button type="button" class="status-btn status-btn-back" data-discard="${escapeHtml(i.client_id)}">Verwerfen</button>
+                     <button type="button" class="status-btn status-btn-danger" data-discard="${escapeHtml(i.client_id)}">Verwerfen</button>
                    </div>
                  </div>`,
                )
@@ -48,8 +48,8 @@ export async function renderMore(ctx: ViewContext): Promise<void> {
         try {
           await retryFailed(btn.dataset.retry ?? "");
           const res = await flushQueue();
-          if (res.sent > 0) toast(`${res.sent} Aufnahme(n) gesendet.`, "ok");
-          else if (res.remaining > 0) toast("Weiterhin offline – später erneut versuchen.", "error");
+          // Erfolg meldet bereits EVT_SYNCED in main.ts – hier nur der Sonderfall.
+          if (res.sent === 0 && res.remaining > 0) toast("Weiterhin offline – später erneut versuchen.", "error");
           await renderMore(ctx);
         } catch (e) {
           toast(errMsg(e), "error");

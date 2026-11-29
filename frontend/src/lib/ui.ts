@@ -67,8 +67,7 @@ export function expiryPillHtml(years: number): string {
 export function fillBarHtml(count: number, capacity: number): string {
   if (!capacity) return "";
   const pct = Math.min(100, Math.round((count / capacity) * 100));
-  const full = count >= capacity;
-  return `<div class="dashboard-fill-track"><div class="dashboard-fill-bar${full ? " dashboard-fill-voll" : ""}" style="width:${pct}%"></div></div>`;
+  return `<div class="dashboard-fill-track"><div class="dashboard-fill-bar" style="width:${pct}%"></div></div>`;
 }
 
 export function rollTitle(r: Pick<Roll, "number" | "film_stock">): string {

@@ -155,6 +155,8 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
   if (!ctx.alive()) return;
 
   let editing: { key: string; id: number | null } | null = null;
+  // Nur nach bewusstem Öffnen fokussieren – nicht nach jedem Hintergrund-Refresh.
+  let focusPending = false;
 
   function formHtml(sec: Section, item: Item | null): string {
     const fields = sec.fields
@@ -204,7 +206,7 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
                      ? `<button type="button" class="status-btn status-btn-back" data-act="archive" data-key="${sec.key}" data-id="${item.id}">${item.archived ? "Reaktivieren" : "Archivieren"}</button>`
                      : ""
                  }
-                 <button type="button" class="status-btn status-btn-back cat-delete" data-act="delete" data-key="${sec.key}" data-id="${item.id}">Löschen</button>
+                 <button type="button" class="status-btn status-btn-danger" data-act="delete" data-key="${sec.key}" data-id="${item.id}">Löschen</button>
                </div>`
             : ""
         }
@@ -228,7 +230,7 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
     const adding = editing && editing.key === sec.key && editing.id === null;
     return `
       <details class="cat-section" data-key="${sec.key}"${openSections.has(sec.key) ? " open" : ""}>
-        <summary>${escapeHtml(sec.title)} <span class="cat-count">${items.length}</span></summary>
+        <summary><span class="cat-section-title">${escapeHtml(sec.title)}</span> <span class="cat-count">${items.length}</span></summary>
         <div class="cat-body">
           <ul class="cat-list">${items.map((i) => rowHtml(sec, i)).join("") || `<li class="empty-state">Noch keine Einträge.</li>`}</ul>
           ${adding ? formHtml(sec, null) : `<button type="button" class="status-btn" data-act="new" data-key="${sec.key}">Neu anlegen</button>`}
@@ -256,6 +258,7 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
         const openForm = body.querySelector("form.cat-form");
         if (openForm && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
         editing = { key: row.dataset.key ?? "", id: Number(row.dataset.id) };
+        focusPending = true;
         paint();
       };
       row.addEventListener("click", (ev) => {
@@ -315,8 +318,10 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
         }
       });
     };
-    const first = form.querySelector<HTMLInputElement>("input[type=text]");
-    first?.focus({ preventScroll: true });
+    if (focusPending && !(window.matchMedia?.("(pointer: coarse)").matches ?? false)) {
+      form.querySelector<HTMLInputElement>("input[type=text]")?.focus({ preventScroll: true });
+    }
+    focusPending = false;
   }
 
   body.addEventListener("click", async (ev) => {
@@ -332,11 +337,7 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
       const openForm = body.querySelector("form.cat-form");
       if (openForm && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
       editing = { key: sec.key, id: null };
-      paint();
-      return;
-    }
-    if (act === "edit" && item) {
-      editing = { key: sec.key, id: item.id };
+      focusPending = true;
       paint();
       return;
     }
