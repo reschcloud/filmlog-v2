@@ -5,6 +5,7 @@ import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
 import { debounce, optionsHtml, qs, qsa, toast, withBusy, type ToastAction } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { uuid } from "../lib/ids";
+import { currentRoute, navigate } from "../lib/nav";
 import { enqueue, flushQueue, queueCount, queuedFramesByRoll, removeQueued } from "../lib/queue";
 import { locationHtml, pinIconHtml } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
@@ -15,6 +16,11 @@ const DRAFT_KEY = "filmlog:draft:newFrame";
 const SAVE_TOAST = "frame-save";
 /** Liegt ein lokaler Stand vor, wartet die Aufnahme nur kurz auf den Server (Funkloch im Feld). */
 const CAPTURE_TIMEOUT_MS = 3000;
+
+function refreshFrameList(): void {
+  const { name } = currentRoute();
+  if (name === "start" || name === "zuletzt") navigate(name);
+}
 
 /** Blenden einheitlich mit kleinem f: "F/8", "f8", "8" -> "f/8". */
 function normalizeAperture(value: string | null | undefined): string {
@@ -41,7 +47,7 @@ interface FrameDraft {
 }
 
 export async function renderNewFrame(ctx: ViewContext): Promise<void> {
-  const { el } = ctx;
+  const { el, signal } = ctx;
   el.innerHTML = `<p class="empty-state">Wird geladen …</p>`;
 
   let dash: Dashboard;
@@ -200,13 +206,10 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     detailsSummary.innerHTML = `<span>Details</span>${parts.length ? `<span class="details-sum">${parts.join(" · ")}</span>` : ""}`;
   };
 
-  const rollCounts = new Map<number, number>();
-  for (const r of dash.open_rolls) rollCounts.set(r.number, r.frame_count + (queued.get(r.number) ?? 0));
   const selectedRoll = () => dash.open_rolls.find((r) => r.number === Number(rollSel.value));
-  const currentCount = () => rollCounts.get(Number(rollSel.value)) ?? 0;
   const updateRollMeta = () => {
     const r = selectedRoll();
-    const n = currentCount();
+    const n = (r?.frame_count ?? 0) + (queued.get(Number(rollSel.value)) ?? 0);
     const cap = r?.capacity ?? 0;
     const full = !!cap && n >= cap;
     // Feste Breite neben dem Zähler: Ein „voll“-Hinweis ändert die Höhe der Leiste nicht.
@@ -266,13 +269,9 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     dtTouched = false;
   };
   const onVisible = () => {
-    if (!ctx.alive()) {
-      document.removeEventListener("visibilitychange", onVisible);
-      return;
-    }
     if (document.visibilityState === "visible" && !dtTouched) setNow();
   };
-  document.addEventListener("visibilitychange", onVisible);
+  document.addEventListener("visibilitychange", onVisible, { signal });
 
   // ---- Anzahl ----
   const saveBtn = qs<HTMLButtonElement>(el, "#saveBtn");
@@ -587,23 +586,14 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     if (apertureSel.value) payload.aperture = apertureSel.value;
     const rollInfo = dash.open_rolls.find((r) => r.number === roll);
     const label = m || `${rollInfo?.camera.name ?? "Film"} #${roll}`;
-    const beforeCount = currentCount();
-
-    const finishSave = (newCount: number, message: string, action?: ToastAction) => {
-      rollCounts.set(roll, newCount);
-      if (Number(rollSel.value) === roll) {
-        if (!dtTouched) setNow();
-        if (m) lastMotifs = [m, ...lastMotifs.filter((x) => x !== m)].slice(0, 3);
-        motif.value = "";
-        motifSuggest.hidden = true;
-        updateMotifRecent();
-        countInput.value = "1";
-        updateSaveLabel();
+    const finishSave = (message: string, action?: ToastAction) => {
+      if (ctx.alive()) {
+        if (document.activeElement instanceof HTMLElement && form.contains(document.activeElement)) {
+          document.activeElement.blur();
+        }
         clearDraft(DRAFT_KEY);
-        settleMotif();
+        navigate("start");
       }
-      updateRollMeta();
-      // Bei schnellen Serien nur die letzte Meldung (mit ihrem Rückgängig) zeigen, nicht stapeln.
       toast(message, "ok", action ? 9000 : 5000, action, SAVE_TOAST);
     };
 
@@ -612,16 +602,18 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
       await enqueue(payload, roll, label);
       const clientId = payload.client_id;
       finishSave(
-        beforeCount + count,
         `${count === 1 ? "Aufnahme" : `${count} Aufnahmen`} offline gespeichert – wird später gesendet.`,
         clientId
           ? {
               label: "Rückgängig",
               onClick: async () => {
-                await removeQueued(clientId);
-                rollCounts.set(roll, beforeCount);
-                updateRollMeta();
-                toast("Offline-Aufnahme verworfen.", "ok", 3500, undefined, SAVE_TOAST);
+                try {
+                  await removeQueued(clientId);
+                  refreshFrameList();
+                  toast("Offline-Aufnahme verworfen.", "ok", 3500, undefined, SAVE_TOAST);
+                } catch (e) {
+                  toast(errMsg(e), "error");
+                }
               },
             }
           : undefined,
@@ -638,7 +630,6 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
         const where =
           first && last ? (first.position === last.position ? ` (Nr. ${first.position})` : ` (Nr. ${first.position}–${last.position})`) : "";
         finishSave(
-          beforeCount + count,
           `${count === 1 ? "Aufnahme" : `${count} Aufnahmen`} gespeichert${where}.`,
           frames.length
             ? {
@@ -647,8 +638,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
                   try {
                     const ordered = [...frames].sort((a, b) => b.position - a.position);
                     for (const f of ordered) await api.del(`/api/v2/frames/${f.id}`);
-                    rollCounts.set(roll, beforeCount);
-                    updateRollMeta();
+                    refreshFrameList();
                     toast("Rückgängig gemacht.", "ok", 3500, undefined, SAVE_TOAST);
                   } catch (e) {
                     toast(errMsg(e), "error");
@@ -709,12 +699,6 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   let raf = 0;
   const applyKeyboardOffset = () => {
     raf = 0;
-    if (!ctx.alive()) {
-      vv?.removeEventListener("resize", updateKeyboardOffset);
-      vv?.removeEventListener("scroll", updateKeyboardOffset);
-      document.documentElement.style.removeProperty("--keyboard-offset");
-      return;
-    }
     const offset = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     if (offset === lastOffset) return;
     lastOffset = offset;
@@ -724,7 +708,11 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   function updateKeyboardOffset(): void {
     if (!raf) raf = requestAnimationFrame(applyKeyboardOffset);
   }
-  vv?.addEventListener("resize", updateKeyboardOffset);
-  vv?.addEventListener("scroll", updateKeyboardOffset);
+  vv?.addEventListener("resize", updateKeyboardOffset, { signal });
+  vv?.addEventListener("scroll", updateKeyboardOffset, { signal });
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(raf);
+    document.documentElement.style.removeProperty("--keyboard-offset");
+  }, { once: true });
   applyKeyboardOffset();
 }

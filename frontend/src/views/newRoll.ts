@@ -1,6 +1,6 @@
 import { api, errMsg } from "../api";
 import { getCatalog, reloadCatalog } from "../lib/data";
-import { optionsHtml, qs, showError, toast, withBusy } from "../lib/dom";
+import { optionsHtml, qs, toast, withBusy } from "../lib/dom";
 import { navigate } from "../lib/nav";
 import { CAMERA_FORMATS, FILM_FORMATS, FILM_TYPES, TYPE_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
@@ -16,17 +16,18 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
   el.innerHTML = `
     <h1 class="view-title">Neuer Film</h1>
     <p class="view-hint">Jeder Film bekommt eine eindeutige Filmnummer (z. B. #42).</p>
-    <form id="rollForm" class="card">
+    <form id="rollForm" class="card roll-form">
       <label>Filmstock
         <span class="select-with-add">
           <select name="film_stock_id" id="stockSel" required></select>
           <button type="button" class="add-btn" id="addStockBtn" title="Neuen Filmstock anlegen" aria-label="Neuen Filmstock anlegen">Neu</button>
         </span>
       </label>
+      <p class="field-note roll-stock-info" id="stockInfo" aria-live="polite"></p>
       <div class="quick-form" id="quickStock" hidden>
         <div class="eintrag-form-titel">Neuer Filmstock</div>
         <label>Name<input type="text" id="qsName" placeholder="z. B. Kodak Tri-X 400"></label>
-        <div class="field-row">
+        <div class="field-row field-row-pair">
           <label>ISO<input type="number" id="qsIso" min="1" max="25600" inputmode="numeric"></label>
           <label>Typ<select id="qsType">${optionsHtml(FILM_TYPES, "sw")}</select></label>
         </div>
@@ -53,10 +54,8 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         </div>
       </div>
 
-      <p class="field-note" id="stockInfo"></p>
-
-      <div class="field-row">
-        <label>Anzahl Aufnahmen
+      <div class="field-row field-row-pair">
+        <label>Aufnahmen
           <input type="number" name="capacity" id="capInput" min="1" max="999" step="1" inputmode="numeric" placeholder="z. B. 36" required>
         </label>
         <label><span>Ablaufjahr <span class="field-optional">(optional)</span></span>
@@ -69,7 +68,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
       <label><span>Notizen <span class="field-optional">(optional)</span></span>
         <textarea name="notes" rows="2"></textarea>
       </label>
-      <button type="submit" class="btn-primary" id="rollSubmit">Film anlegen</button>
+      <button type="submit" class="btn-primary" id="rollSubmit" disabled>Film anlegen</button>
     </form>`;
 
   const form = qs<HTMLFormElement>(el, "#rollForm");
@@ -84,7 +83,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
   try {
     catalog = (await getCatalog()).data;
   } catch (e) {
-    showError(form, `Auswahllisten konnten nicht geladen werden: ${errMsg(e)}`);
+    if (ctx.alive()) toast(`Auswahllisten konnten nicht geladen werden: ${errMsg(e)}`, "error");
     return;
   }
   if (!ctx.alive()) return;
@@ -99,7 +98,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
           list.map((s) => ({ value: s.id, label: s.name })),
           selectId,
         )
-      : `<option value="">– noch keine Filmstocks, bitte über + anlegen –</option>`;
+      : `<option value="">– kein Filmstock –</option>`;
   }
   function fillCams(selectId?: number): void {
     const list = cams();
@@ -108,7 +107,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
           list.map((c) => ({ value: c.id, label: c.name })),
           selectId,
         )
-      : `<option value="">– noch keine Kameras, bitte über + anlegen –</option>`;
+      : `<option value="">– keine Kamera –</option>`;
   }
 
   let seq = 0;
@@ -139,6 +138,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
 
   fillStocks();
   fillCams();
+  submit.disabled = false;
   stockSel.onchange = () => void suggest();
   camSel.onchange = () => void suggest();
   void suggest();
@@ -170,7 +170,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
   const qsSave = qs<HTMLButtonElement>(el, "#qsSave");
   qsSave.onclick = async () => {
     const name = qs<HTMLInputElement>(el, "#qsName").value.trim();
-    if (!name) return showError(form, "Bitte einen Namen eingeben.");
+    if (!name) return toast("Bitte einen Namen eingeben.", "error");
     const body: Record<string, unknown> = {
       name,
       type: qs<HTMLSelectElement>(el, "#qsType").value,
@@ -187,7 +187,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         qs<HTMLInputElement>(el, "#qsName").value = "";
         void suggest();
       } catch (e) {
-        showError(form, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };
@@ -195,7 +195,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
   const qcSave = qs<HTMLButtonElement>(el, "#qcSave");
   qcSave.onclick = async () => {
     const name = qs<HTMLInputElement>(el, "#qcName").value.trim();
-    if (!name) return showError(form, "Bitte einen Namen eingeben.");
+    if (!name) return toast("Bitte einen Namen eingeben.", "error");
     const body = { name, format: qs<HTMLSelectElement>(el, "#qcFormat").value };
     await withBusy(qcSave, async () => {
       try {
@@ -206,7 +206,7 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         qs<HTMLInputElement>(el, "#qcName").value = "";
         void suggest();
       } catch (e) {
-        showError(form, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };
@@ -216,8 +216,8 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
     const stockId = intOrNull(stockSel.value);
     const camId = intOrNull(camSel.value);
     const capacity = intOrNull(capInput.value);
-    if (stockId === null || camId === null) return showError(form, "Bitte Filmstock und Kamera auswählen.");
-    if (capacity === null || capacity <= 0) return showError(form, "Bitte Anzahl Aufnahmen angeben.");
+    if (stockId === null || camId === null) return toast("Bitte Filmstock und Kamera auswählen.", "error");
+    if (capacity === null || capacity <= 0) return toast("Bitte Anzahl Aufnahmen angeben.", "error");
     const fd = new FormData(form);
     const body: Record<string, unknown> = { film_stock_id: stockId, camera_id: camId, capacity };
     const exp = intOrNull(String(fd.get("expiry_year") ?? ""));
@@ -230,9 +230,9 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
       try {
         const roll = await api.post<Roll>("/api/v2/rolls", body);
         toast(`Film #${roll.number} angelegt.`, "ok");
-        navigate("start");
+        if (ctx.alive()) navigate("start");
       } catch (e) {
-        showError(form, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };

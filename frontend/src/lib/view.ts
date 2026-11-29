@@ -1,6 +1,8 @@
 export interface ViewContext {
   el: HTMLElement;
   params: string[];
+  /** Beendet Listener und andere laufende Arbeit beim Verlassen der Ansicht. */
+  signal: AbortSignal;
   /** false, sobald der Nutzer die Ansicht verlassen hat */
   alive: () => boolean;
 }

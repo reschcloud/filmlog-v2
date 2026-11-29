@@ -58,13 +58,14 @@ const NAV_KEY: Record<string, string> = {
 const queueBadge = document.getElementById("queueBadge") as HTMLButtonElement;
 const netBadge = document.getElementById("netBadge") as HTMLElement;
 
-let renderToken = 0;
+let activeView: AbortController | undefined;
 let loginShown = false;
 let loggedIn = false;
 
 function renderRoute(): void {
   if (!loggedIn) return;
-  const my = ++renderToken;
+  activeView?.abort();
+  const { signal } = (activeView = new AbortController());
   const { name, params } = currentRoute();
   const routeName = routes[name] ? name : "start";
   const fn = routes[routeName] ?? routes.start;
@@ -83,7 +84,7 @@ function renderRoute(): void {
   el.className = "view";
   app.replaceChildren(el);
   window.scrollTo(0, 0);
-  const ctx: ViewContext = { el, params, alive: () => my === renderToken && el.isConnected };
+  const ctx: ViewContext = { el, params, signal, alive: () => !signal.aborted && el.isConnected };
   Promise.resolve()
     .then(() => fn(ctx))
     .catch((e: unknown) => {
@@ -97,7 +98,7 @@ function showLogin(): void {
   loggedIn = false;
   bottomNav.hidden = true;
   document.body.classList.remove("nav-visible", "capture-mode");
-  renderToken++;
+  activeView?.abort();
   document.body.classList.add("logged-out");
   const el = document.createElement("section");
   el.className = "view";

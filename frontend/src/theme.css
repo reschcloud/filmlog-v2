@@ -1058,6 +1058,15 @@
 .theme .quick-form .field-optional { color: var(--ink-soft); }
 .theme .card p.field-note { margin: 0; }
 
+/* Der Filmtyp wird nachgeladen; die Zeile und der Button behalten ihren Platz. */
+.theme .roll-stock-info {
+  min-height: 1.25em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Token-Formular: Eingabe behält ihre Breite, Button nur so breit wie nötig. */
 .theme .inline-form .btn-primary { width: auto; padding-left: 20px; padding-right: 20px; }
 
@@ -1139,4 +1148,95 @@
   .theme .download-row-klickbar:active,
   .theme .more-item:active,
   .theme .hint:active { transform: none; }
+}
+
+/* Handy-Layout: runde, kräftige Schrift und weniger Leerraum statt kleiner Tap-Ziele. */
+@font-face {
+  font-family: Nunito;
+  src: url('./fonts/Nunito-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@media (width < 700px) {
+  .theme {
+    --phone-gutter: 12px;
+    --phone-gap: 8px;
+    --phone-font: Nunito, ui-rounded, system-ui, sans-serif;
+    --font-display: var(--phone-font);
+    --font-mono: var(--phone-font);
+    --font-serif: var(--phone-font);
+    --medium: 16px;
+    --large: 19px;
+  }
+
+  .theme body { line-height: 1.3; }
+  .theme .app-header { padding: calc(4px + env(safe-area-inset-top)) var(--phone-gutter) 4px; }
+  .theme .brand-mark { font-size: 22px; font-weight: 900; }
+  .theme .brand-icon { width: 30px; height: 30px; }
+  .theme .queue-badge { min-width: 44px; min-height: 44px; }
+  .theme #app { padding: 10px var(--phone-gutter) calc(16px + env(safe-area-inset-bottom)); }
+
+  .theme .bottom-nav a {
+    min-height: calc(48px + var(--nav-bottom-pad));
+    font-size: var(--small);
+    font-weight: 800;
+  }
+  .theme .nav-visible #app { padding-bottom: calc(60px + var(--nav-bottom-pad)); }
+  .theme .nav-visible .toasts { bottom: calc(56px + var(--nav-bottom-pad)); }
+
+  .theme .view-title { font-size: 24px; font-weight: 900; margin: 4px 0 10px; }
+  .theme .view-hint { margin-bottom: 10px; }
+  .theme .dashboard-label { font-weight: 800; margin: 16px 0 8px; }
+  .theme .empty-state { padding: 12px 4px; }
+
+  .theme .card { padding: 12px; gap: 10px; }
+  .theme .card label { gap: 3px; font-weight: 800; }
+  .theme .card .field-optional { font-weight: 400; }
+  .theme .card input:not([type="checkbox"]),
+  .theme .card textarea,
+  .theme .card select {
+    min-width: 0;
+    min-height: 44px;
+    padding-block: 7px;
+    padding-inline-start: 10px;
+    font-weight: 700;
+  }
+  .theme .card input[type="file"] { max-width: 100%; }
+  .theme .card .blitz-toggle input { padding: 0; }
+  .theme .btn-primary { min-height: 44px; padding: 8px 12px; font-weight: 800; }
+  .theme .status-btn { min-height: 44px; padding: 8px 12px; font-weight: 800; }
+  .theme .btn-link { min-height: 44px; padding: 10px 12px; }
+  .theme .quick-form, .theme .frame-details-body, .theme .field-row { gap: var(--phone-gap); }
+  .theme .card p.roll-stock-info { margin-top: -6px; }
+  .theme .roll-form .field-row-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  .theme .roll-form textarea { min-height: 52px; }
+
+  .theme .dashboard-grid, .theme .download-list, .theme .roll-actions { gap: var(--phone-gap); }
+  .theme .dashboard-card, .theme .develop-card, .theme .letzte-aufnahme,
+  .theme .download-row, .theme .eintrag, .theme .more-item, .theme .hint {
+    padding: 10px 12px;
+    gap: var(--phone-gap);
+  }
+  .theme .dashboard-kamera, .theme .download-row-title, .theme .stats-name, .theme .cat-title {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 800;
+  }
+  .theme .dashboard-count, .theme .develop-count { font-size: 23px; font-weight: 900; line-height: 1.1; }
+  .theme .dashboard-right { width: 62px; }
+  .theme .download-list .download-row + .download-row { margin-top: 0; }
+  .theme .eintraege-liste:not(.eintraege-liste-abstand) .eintrag { margin-bottom: 0; }
+  .theme .eintraege-liste-abstand { gap: var(--phone-gap); }
+  .theme .eintraege-liste-abstand .eintrag { margin-block: 0; }
+  .theme .more-item, .theme .stats-tab, .theme .mehr-anzeigen-btn { min-height: 44px; }
+  .theme .card.filter-sticky, .theme .stats-zeile, .theme .cat-section summary { padding: 8px 12px; }
+  .theme .cat-section summary { display: flex; align-items: center; flex-wrap: wrap; }
+  .theme .stats-filter.filter-sticky { padding-block: 4px 8px; margin-bottom: 8px; }
+
+  .theme .save-bar-inner { padding: 8px var(--phone-gutter); }
+  .theme .anzahl-stepper input[type="number"], .theme .save-bar .btn-primary { min-height: 44px; }
+  .theme .frame-form { margin-bottom: 113px; }
+  .theme .capture-mode .toasts { bottom: calc(121px + var(--keyboard-offset, 0px) + env(safe-area-inset-bottom)); }
 }
