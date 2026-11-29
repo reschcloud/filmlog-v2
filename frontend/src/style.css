@@ -622,7 +622,8 @@ body {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--keyboard-offset, 0px);
+  bottom: 0;
+  transform: translateY(calc(-1 * var(--keyboard-offset, 0px)));
   z-index: 40;
   background: var(--paper);
   border-top: 1px solid var(--paper-dim);

@@ -66,7 +66,7 @@ export function renderSettings(ctx: ViewContext): void {
     <p class="dashboard-label">Passwort ändern</p>
     <form class="card" id="pwForm" autocomplete="off">
       <label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>
-      <label>Neues Passwort <span class="field-optional">(mind. 8 Zeichen)</span><input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+      <label><span>Neues Passwort <span class="field-optional">(mind. 8 Zeichen)</span></span><input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
       <label>Neues Passwort wiederholen<input type="password" name="repeat" autocomplete="new-password" minlength="8" required></label>
       <button type="submit" class="btn-primary">Passwort ändern</button>
     </form>
@@ -85,7 +85,7 @@ export function renderSettings(ctx: ViewContext): void {
     <p class="dashboard-label">Import aus Filmlog v1</p>
     <form class="card" id="importForm">
       <label>db.yaml <input type="file" name="db" accept=".yaml,.yml,text/yaml,text/plain" required></label>
-      <label>optionen.yaml <span class="field-optional">(optional)</span><input type="file" name="optionen" accept=".yaml,.yml,text/yaml,text/plain"></label>
+      <label><span>optionen.yaml <span class="field-optional">(optional)</span></span><input type="file" name="optionen" accept=".yaml,.yml,text/yaml,text/plain"></label>
       <p class="field-note">Zuerst Probelauf und Vorschau, danach Import bestätigen.</p>
       <button type="submit" class="btn-primary" id="dryBtn">Probelauf &amp; Vorschau</button>
       <div id="importResult"></div>

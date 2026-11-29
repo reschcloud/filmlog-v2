@@ -16,11 +16,20 @@ export interface ToastAction {
   onClick: () => void | Promise<void>;
 }
 
-export function toast(message: string, kind: "info" | "error" | "ok" = "info", ms = 3500, action?: ToastAction): void {
+/** key: Ein vorhandener Toast mit gleichem Schlüssel wird ersetzt statt gestapelt. */
+export function toast(
+  message: string,
+  kind: "info" | "error" | "ok" = "info",
+  ms = 3500,
+  action?: ToastAction,
+  key?: string,
+): void {
   const host = document.getElementById("toasts");
   if (!host) return;
+  if (key) host.querySelectorAll<HTMLElement>(".toast").forEach((t) => t.dataset.key === key && t.remove());
   const el = document.createElement("div");
   el.className = `toast toast-${kind}`;
+  if (key) el.dataset.key = key;
   const text = document.createElement("span");
   text.textContent = message;
   el.appendChild(text);

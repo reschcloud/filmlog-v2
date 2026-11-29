@@ -59,14 +59,14 @@ export async function renderNewRoll(ctx: ViewContext): Promise<void> {
         <label>Anzahl Aufnahmen
           <input type="number" name="capacity" id="capInput" min="1" max="999" step="1" inputmode="numeric" placeholder="z. B. 36" required>
         </label>
-        <label>Ablaufjahr <span class="field-optional">(optional)</span>
+        <label><span>Ablaufjahr <span class="field-optional">(optional)</span></span>
           <input type="number" name="expiry_year" id="expInput" min="1900" max="2900" step="1" inputmode="numeric" placeholder="z. B. 2027">
         </label>
       </div>
-      <label>ISO abweichend <span class="field-optional">(Push/Pull, optional)</span>
+      <label><span>ISO abweichend <span class="field-optional">(Push/Pull, optional)</span></span>
         <input type="number" name="iso_override" min="1" max="25600" step="1" inputmode="numeric" placeholder="z. B. 800">
       </label>
-      <label>Notizen <span class="field-optional">(optional)</span>
+      <label><span>Notizen <span class="field-optional">(optional)</span></span>
         <textarea name="notes" rows="2"></textarea>
       </label>
       <button type="submit" class="btn-primary" id="rollSubmit">Film anlegen</button>

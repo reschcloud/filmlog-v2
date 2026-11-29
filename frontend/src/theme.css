@@ -364,6 +364,15 @@
 .theme .roll-details { color: var(--amber); font-size: var(--medium); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .theme .roll-details:hover { color: var(--amber-bright); } }
 .theme .roll-actions { gap: 10px; }
+/* In der Liste dezent (leicht versehentlich beim Scrollen getroffen); orange nur im Filmdetail. */
+.theme .roll-actions .status-btn-quiet {
+  background: transparent;
+  color: var(--amber-bright);
+  border-color: rgba(224, 122, 63, 0.55);
+}
+@media (hover: hover) { .theme .roll-actions .status-btn-quiet:hover:not(:disabled) { background: rgba(224, 122, 63, 0.12); color: var(--amber-bright); border-color: var(--amber); } }
+.theme[data-theme="light"] .roll-actions .status-btn-quiet { color: var(--amber-dim); border-color: var(--amber-dim); }
+@media (hover: hover) { .theme[data-theme="light"] .roll-actions .status-btn-quiet:hover:not(:disabled) { background: rgba(26, 22, 17, 0.06); color: var(--amber-dim); } }
 
 /* ---- Filmdetail ---- */
 .theme .detail-title { color: var(--paper); }
@@ -705,7 +714,18 @@
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
-.theme .capture-when { font-size: var(--medium); color: var(--ink); }
+.theme .capture-when {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--medium);
+  color: var(--ink);
+}
+.theme .capture-when-edit { font-size: var(--small); font-weight: 600; color: var(--amber-dim); }
 .theme .frame-details { border-top-color: var(--paper-dim); }
 .theme .frame-details summary { font-size: var(--medium); color: var(--ink-soft); }
 .theme .frame-details summary::before { content: "›"; margin-right: 6px; color: var(--amber-dim); display: inline-block; }
@@ -744,6 +764,58 @@
 .theme .save-bar .btn-primary { min-height: 56px; }
 .theme .capture-mode .toasts { bottom: calc(170px + var(--keyboard-offset, 0px) + env(safe-area-inset-bottom)); }
 
+/* Aufnahme ohne Layout-Sprünge: Nachgeladenes (Motive, Ortsvorschläge, Hinweise) hat einen
+   festen Platz und ändert nur seinen Inhalt, nie die Höhe. */
+.theme .chip-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  min-height: 44px;
+  align-items: center;
+}
+.theme .chip-scroll::-webkit-scrollbar { display: none; }
+.theme .chip-scroll .chip {
+  flex: none;
+  max-width: 75%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theme .motif-recent.is-empty { visibility: hidden; }
+.theme .place-chips .chip { min-height: 44px; padding: 6px 12px; font-size: var(--small); }
+.theme .place-chips .field-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Zusammenfassung nur zugeklappt; aufgeklappt stehen die Werte in den Feldern. */
+.theme .frame-details summary { gap: 0; }
+.theme .details-sum {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.theme .details-sum::before { content: "·"; margin: 0 0.4em; }
+.theme .frame-details[open] .details-sum { display: none; }
+
+/* Nächste Bildnummer neben dem Zähler, feste Breite. */
+.theme .save-pos {
+  flex: none;
+  width: 5.5em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.theme .save-pos-num { font-size: var(--medium); font-weight: 700; }
+.theme .save-pos-sub { font-size: var(--small); color: var(--ink-soft); min-height: 1.2em; }
+.theme .save-pos.is-full .save-pos-sub { color: var(--red-dim); font-weight: 700; }
+
 @media (min-width: 700px) {
   .theme .save-bar {
     position: static;
@@ -753,6 +825,7 @@
     border-top: 1px solid var(--paper-dim);
     box-shadow: none;
     padding-bottom: 0;
+    transform: none;
   }
   .theme .save-bar-inner { max-width: none; padding: 14px 0 0; }
   .theme .frame-form { margin-bottom: 0; }
@@ -1036,7 +1109,8 @@
 .theme .bottom-nav a,
 .theme .anzahl-btn,
 .theme .now-btn,
-.theme .mehr-anzeigen-btn { transition: filter 0.08s ease, transform 0.08s ease; }
+.theme .mehr-anzeigen-btn,
+.theme .capture-when { transition: filter 0.08s ease, transform 0.08s ease; }
 .theme .dashboard-card:active,
 .theme .develop-card:active,
 .theme .letzte-aufnahme:active,
@@ -1053,7 +1127,8 @@
 .theme .bottom-nav a:active,
 .theme .anzahl-btn:active,
 .theme .now-btn:active,
-.theme .mehr-anzeigen-btn:active { filter: brightness(0.9); }
+.theme .mehr-anzeigen-btn:active,
+.theme .capture-when:active { filter: brightness(0.9); }
 
 @media (prefers-reduced-motion: reduce) {
   .theme * { transition: none !important; }

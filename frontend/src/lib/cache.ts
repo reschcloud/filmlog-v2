@@ -44,10 +44,10 @@ export interface Cached<T> {
 }
 
 /** GET mit localStorage-Fallback bei Netzwerkfehlern. */
-export async function fetchCached<T>(key: string, path: string): Promise<Cached<T>> {
+export async function fetchCached<T>(key: string, path: string, cachedTimeoutMs = 8000): Promise<Cached<T>> {
   const cached = cacheGet<T>(key);
   try {
-    const data = await api.get<T>(path, cached ? { timeoutMs: 8000 } : undefined);
+    const data = await api.get<T>(path, cached ? { timeoutMs: cachedTimeoutMs } : undefined);
     cacheSet(key, data);
     return { data, stale: false };
   } catch (e) {

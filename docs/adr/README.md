@@ -45,6 +45,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0026](0026-auto-darstellung.md) | Auto-Darstellung folgt live der Systemeinstellung; Standard für neue Nutzer. | Accepted |
 | [0027](0027-kein-zurueck-pfeil.md) | Kein Zurück-Pfeil im Header; Navigation über Bottom-Nav, Marke und Systemgeste. | Accepted |
 | [0028](0028-iphone-grundregeln.md) | iPhone-Grundregeln: Hover nur für Zeiger, :active-Feedback, helle Controls auf Karten, Tastatur nur auf Absicht. | Accepted |
+| [0029](0029-aufnahme-ohne-layoutspruenge.md) | Aufnahme ohne Layout-Sprünge: fester Platz für Nachgeladenes, Leiste mit konstanter Höhe, Meldungen als Toast. | Accepted |
 
 ## Vorlage
 

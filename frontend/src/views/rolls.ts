@@ -29,7 +29,7 @@ function rowHtml(r: Roll): string {
       <div class="roll-actions">
         ${r.status === "offen" ? `<a class="roll-details" href="#film/${r.number}" aria-label="Film #${r.number} Details">Details</a>` : ""}
         ${prev ? `<button type="button" class="status-btn status-btn-back" data-act="prev" data-roll="${r.number}">↩ ${escapeHtml(prev.label)}</button>` : ""}
-        ${next ? `<button type="button" class="status-btn" data-act="next" data-roll="${r.number}">${escapeHtml(next.label)}</button>` : ""}
+        ${next ? `<button type="button" class="status-btn${r.status === "offen" ? " status-btn-quiet" : ""}" data-act="next" data-roll="${r.number}">${escapeHtml(next.label)}</button>` : ""}
       </div>
     </div>`;
 }

@@ -208,7 +208,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
           <label>Anzahl Aufnahmen <input type="number" name="capacity" min="1" max="999" inputmode="numeric" value="${escapeHtml(roll.capacity)}" required></label>
           <label>Ablaufjahr <input type="number" name="expiry_year" min="1900" max="2900" inputmode="numeric" value="${escapeHtml(roll.expiry_year ?? "")}"></label>
         </div>
-        <label>ISO abweichend <span class="field-optional">(Push/Pull)</span>
+        <label><span>ISO abweichend <span class="field-optional">(Push/Pull)</span></span>
           <input type="number" name="iso_override" min="1" max="25600" inputmode="numeric" value="${escapeHtml(roll.iso_override ?? "")}">
         </label>
         <label>Notizen <textarea name="notes" rows="2">${escapeHtml(roll.notes ?? "")}</textarea></label>
