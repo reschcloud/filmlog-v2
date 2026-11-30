@@ -2,7 +2,7 @@ import { api, errMsg } from "../api";
 import { logout, session } from "../lib/auth";
 import { cacheClear } from "../lib/cache";
 import { formatDateTime } from "../lib/dates";
-import { qs, qsa, setErrorState, showError, toast, withBusy } from "../lib/dom";
+import { qs, qsa, setErrorState, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { queueCount } from "../lib/queue";
 import { applyTheme, type Theme } from "../lib/theme";
@@ -147,15 +147,15 @@ export function renderSettings(ctx: ViewContext): void {
     const fd = new FormData(pwForm);
     const current = String(fd.get("current") ?? "");
     const next = String(fd.get("new") ?? "");
-    if (next.length < 8) return showError(pwForm, "Das neue Passwort muss mindestens 8 Zeichen lang sein.");
-    if (next !== String(fd.get("repeat") ?? "")) return showError(pwForm, "Die neuen Passwörter stimmen nicht überein.");
+    if (next.length < 8) return toast("Das neue Passwort muss mindestens 8 Zeichen lang sein.", "error");
+    if (next !== String(fd.get("repeat") ?? "")) return toast("Die neuen Passwörter stimmen nicht überein.", "error");
     await withBusy(qs<HTMLButtonElement>(pwForm, "[type=submit]"), async () => {
       try {
         await api.post("/auth/password", { current, new: next });
         pwForm.reset();
         toast("Passwort geändert.", "ok");
       } catch (e) {
-        showError(pwForm, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };
@@ -225,7 +225,7 @@ export function renderSettings(ctx: ViewContext): void {
         };
         await loadTokens();
       } catch (e) {
-        showError(tokenForm, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };
@@ -236,44 +236,78 @@ export function renderSettings(ctx: ViewContext): void {
   const importResult = qs(el, "#importResult");
   const dryBtn = qs<HTMLButtonElement>(el, "#dryBtn");
 
-  function buildForm(dry: boolean): FormData {
+  interface ImportFiles {
+    db: File;
+    optionen?: File;
+  }
+  let importSeq = 0;
+  // Genau die Dateien des Probelaufs für den echten Import wiederverwenden.
+  let pendingFiles: ImportFiles | null = null;
+
+  function readFiles(): ImportFiles | null {
     const src = new FormData(importForm);
-    const fd = new FormData();
     const db = src.get("db");
+    if (!(db instanceof File) || db.size === 0) return null;
     const opt = src.get("optionen");
-    if (db instanceof File) fd.append("db", db);
-    if (opt instanceof File && opt.size > 0) fd.append("optionen", opt);
+    return { db, optionen: opt instanceof File && opt.size > 0 ? opt : undefined };
+  }
+
+  function buildForm(files: ImportFiles, dry: boolean): FormData {
+    const fd = new FormData();
+    fd.append("db", files.db);
+    if (files.optionen) fd.append("optionen", files.optionen);
     fd.append("dry_run", dry ? "true" : "false");
     return fd;
   }
 
   qsa<HTMLInputElement>(importForm, "input[type=file]").forEach((i) =>
-    i.addEventListener("change", () => (importResult.innerHTML = "")),
+    i.addEventListener("change", () => {
+      // Eine geänderte Auswahl macht die Vorschau und die Momentaufnahme ungültig.
+      importSeq += 1;
+      pendingFiles = null;
+      importResult.innerHTML = "";
+    }),
   );
 
   importForm.onsubmit = async (ev) => {
     ev.preventDefault();
+    const files = readFiles();
+    if (!files) {
+      toast("Bitte db.yaml auswählen.", "error");
+      return;
+    }
+    const seq = ++importSeq;
+    pendingFiles = null;
     await withBusy(dryBtn, async () => {
       try {
-        const report = await api.postForm<ImportReport>("/api/v2/import/v1", buildForm(true), { timeoutMs: 120000 });
+        const report = await api.postForm<ImportReport>("/api/v2/import/v1", buildForm(files, true), { timeoutMs: 120000 });
+        if (seq !== importSeq || !ctx.alive()) return;
+        pendingFiles = files;
         importResult.innerHTML = `${reportHtml(report)}<button type="button" class="btn-primary btn-danger" id="doImport">Jetzt importieren</button>`;
         const go = qs<HTMLButtonElement>(importResult, "#doImport");
         go.onclick = async () => {
           if (!confirm("Daten jetzt wirklich importieren?")) return;
+          const snapshot = pendingFiles;
+          if (!snapshot) {
+            toast("Die Dateiauswahl hat sich geändert – bitte Probelauf wiederholen.", "error");
+            return;
+          }
           await withBusy([go, dryBtn], async () => {
             try {
-              const done = await api.postForm<ImportReport>("/api/v2/import/v1", buildForm(false), { timeoutMs: 180000 });
+              const done = await api.postForm<ImportReport>("/api/v2/import/v1", buildForm(snapshot, false), { timeoutMs: 180000 });
+              pendingFiles = null;
               cacheClear();
               importResult.innerHTML = reportHtml(done);
               toast("Import abgeschlossen.", "ok");
             } catch (e) {
-              showError(importForm, errMsg(e));
+              toast(errMsg(e), "error");
             }
           });
         };
       } catch (e) {
+        if (seq !== importSeq || !ctx.alive()) return;
         importResult.innerHTML = "";
-        showError(importForm, errMsg(e));
+        toast(errMsg(e), "error");
       }
     });
   };

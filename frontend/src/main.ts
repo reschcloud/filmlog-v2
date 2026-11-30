@@ -18,6 +18,7 @@ import {
 import { EVT_QUEUE, EVT_SYNCED } from "./lib/events";
 import { currentRoute, setRerender } from "./lib/nav";
 import { failedFrameCount, flushQueue, queueCount, queuedFrameCount, type FlushResult } from "./lib/queue";
+import { initUpdateWatcher, markReloadPending } from "./lib/updateWatcher";
 import type { ViewContext, ViewFn } from "./lib/view";
 import { renderCatalog } from "./views/catalog";
 import { renderDashboard } from "./views/dashboard";
@@ -162,6 +163,12 @@ async function syncQueue(announce: boolean): Promise<void> {
   }
 }
 
+function refreshAfterBackgroundChange(): void {
+  // Nur die Startseite braucht den neuen Stand. „Zuletzt“ hält nachgeladene Seiten
+  // nur in der Ansicht; ein Neuaufbau würde die gelesenen Seiten und die Position verlieren.
+  if (currentRoute().name === "start") renderRoute(true);
+}
+
 function updateNet(): void {
   const state = connectionState();
   const label = state === "online" ? "online" : state === "unreachable" ? "kein Netz" : "offline";
@@ -208,8 +215,7 @@ window.addEventListener(EVT_SYNCED, (ev) => {
       9000,
     );
   }
-  const route = currentRoute().name;
-  if (route === "start" || route === "zuletzt") renderRoute(true);
+  refreshAfterBackgroundChange();
 });
 
 queueBadge.addEventListener("click", () => void syncQueue(true));
@@ -248,8 +254,7 @@ window.addEventListener(EVT_CONNECTION, () => {
   updateNet();
   if (isOffline()) return;
   void syncQueue(false);
-  const route = currentRoute().name;
-  if (route === "start" || route === "zuletzt") renderRoute(true);
+  refreshAfterBackgroundChange();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void syncQueue(false);
@@ -258,7 +263,8 @@ window.setInterval(() => void syncQueue(false), 60_000);
 initConnection();
 updateNet();
 
-registerSW({ immediate: true });
+initUpdateWatcher();
+registerSW({ immediate: true, onNeedReload: markReloadPending });
 
 async function boot(): Promise<void> {
   // Ohne Netz wartet fetchMe bis zu 6 s; bis dahin nicht leer starten.

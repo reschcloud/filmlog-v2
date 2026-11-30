@@ -420,15 +420,6 @@
   font-weight: 600;
 }
 @media (hover: hover) { .theme .detail-csv-btn:hover { background: var(--bg-soft); border-color: rgba(241, 236, 226, 0.3); } }
-.theme .detail-del-btn {
-  width: auto;
-  min-width: 0;
-  padding: 0 14px;
-  font-size: var(--small);
-  color: var(--red-bright);
-  border-color: rgba(240, 149, 117, 0.5);
-}
-@media (hover: hover) { .theme .detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); } }
 .theme .detail-actions button.status-btn:not(.status-btn-back) {
   background: transparent;
   color: var(--paper);
@@ -643,6 +634,18 @@
 }
 @media (hover: hover) { .theme .more-item:hover { background: #2a221b; } }
 .theme .more-item::after { content: none; }
+.theme .update-hint {
+  background: var(--bg-soft);
+  color: var(--paper);
+  border-left: 4px solid var(--amber);
+  border-radius: 12px;
+  padding: 14px 10px 14px 16px;
+}
+.theme .update-hint-text { color: var(--muted); }
+.theme .update-hint-text a { color: var(--amber); }
+.theme[data-theme="light"] .update-hint { color: var(--ink); }
+.theme[data-theme="light"] .update-hint-text { color: var(--ink-soft); }
+.theme[data-theme="light"] .update-hint-text a { color: var(--amber-dim); }
 .theme .failed-item { background: var(--paper); color: var(--ink); border-radius: 12px; border-left: 4px solid var(--red); }
 .theme .failed-meta { color: var(--ink-soft); font-size: var(--small); }
 .theme .failed-error { color: var(--red-dim); font-size: var(--small); }
@@ -943,9 +946,7 @@
   border-color: rgba(26, 22, 17, 0.25);
 }
 @media (hover: hover) { .theme[data-theme="light"] .detail-csv-btn:hover { background: var(--paper-dim); } }
-.theme[data-theme="light"] .detail-del-btn,
 .theme[data-theme="light"] .status-btn-danger { color: var(--red-dim); border-color: var(--red-dim); }
-@media (hover: hover) { .theme[data-theme="light"] .detail-del-btn:hover { background: var(--red-dim); color: var(--paper); } }
 .theme[data-theme="light"] .detail-actions .status-btn-back,
 .theme[data-theme="light"] .roll-actions .status-btn-back,
 .theme[data-theme="light"] .preset-row .status-btn-back {

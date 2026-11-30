@@ -184,8 +184,32 @@ export function showError(container: HTMLElement, message: string): void {
   window.setTimeout(() => p.remove(), 8000);
 }
 
-export function setLoading(el: HTMLElement, text = "Wird geladen …"): void {
+const loadingStates = new WeakMap<HTMLElement, { token: number }>();
+let loadingToken = 0;
+
+/**
+ * Ersetzt den Inhalt durch einen Ladehinweis, reserviert aber die bisherige Höhe.
+ * Sonst bricht die Seite ein und der Browser klemmt die Scrollposition nach oben.
+ * Der Rückgabewert gibt die Höhe wieder frei – nach dem Zeichnen der neuen Daten aufrufen.
+ * Bei überlappenden Ladevorgängen darf nur der jüngste die Höhe freigeben.
+ */
+export function setLoading(el: HTMLElement, text = "Wird geladen …"): () => void {
+  if (!loadingStates.has(el)) {
+    const height = el.offsetHeight;
+    if (height <= 0) {
+      el.innerHTML = `<p class="empty-state">${escapeHtml(text)}</p>`;
+      return () => undefined;
+    }
+    el.style.minHeight = `${height}px`;
+  }
+  const token = ++loadingToken;
+  loadingStates.set(el, { token });
   el.innerHTML = `<p class="empty-state">${escapeHtml(text)}</p>`;
+  return () => {
+    if (loadingStates.get(el)?.token !== token) return;
+    loadingStates.delete(el);
+    el.style.minHeight = "";
+  };
 }
 
 export function setErrorState(el: HTMLElement, e: unknown): void {

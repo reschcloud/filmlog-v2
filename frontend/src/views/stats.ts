@@ -176,12 +176,14 @@ export async function renderStats(ctx: ViewContext): Promise<void> {
     currentRange = range;
     mark();
     const my = ++seq;
-    setLoading(content);
+    const release = setLoading(content);
     try {
       const s = await api.get<Stats>(`/api/v2/stats?range=${range}`);
       if (my === seq && ctx.alive()) paint(s);
     } catch (e) {
       if (my === seq && ctx.alive()) setErrorState(content, e);
+    } finally {
+      release();
     }
   }
 

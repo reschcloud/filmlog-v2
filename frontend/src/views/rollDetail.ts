@@ -232,6 +232,9 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
           <button type="submit" class="btn-primary">Speichern</button>
           <button type="button" class="eintrag-abbrechen-btn" data-act="meta-cancel">Abbrechen</button>
         </div>
+        <div class="cat-form-extra">
+          <button type="button" class="status-btn status-btn-danger" data-act="delete">Film löschen</button>
+        </div>
       </form>`;
   }
 
@@ -281,7 +284,6 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
         ${next ? `<button type="button" class="status-btn${roll.status === "offen" ? "" : " status-btn-primary"}" data-act="status">${escapeHtml(next.label)}</button>` : ""}
         ${readOnly() ? "" : `<button type="button" class="status-btn status-btn-back" data-act="meta">Filmangaben</button>`}
         <a class="detail-csv-btn" href="/api/v2/rolls/${roll.number}/export.csv" download title="Als CSV herunterladen" aria-label="Als CSV herunterladen">CSV</a>
-        ${roll.status !== "offen" ? `<button type="button" class="detail-csv-btn detail-del-btn" data-act="delete" title="Film löschen" aria-label="Film #${roll.number} löschen">Löschen</button>` : ""}
       </div>
       ${readOnly() ? `<p class="offline-note">Archivierte Filme sind nur lesbar.</p>` : ""}
       ${metaOpen && !readOnly() ? metaFormHtml() : ""}
@@ -302,6 +304,14 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       if (mode?.typ === "insert" && mode.position === total + 1) html += formHtml("insert", total + 1);
     }
     html += `</div>`;
+    if (readOnly()) {
+      html += `
+        <div class="danger-zone">
+          <p class="dashboard-label">Gefahrenzone</p>
+          <p class="field-note">Archivierte Filme sind nur lesbar. Löschen entfernt den Film mit allen Aufnahmen endgültig.</p>
+          <button type="button" class="status-btn status-btn-danger" data-act="delete">Film löschen</button>
+        </div>`;
+    }
     el.innerHTML = html;
     bind();
   }

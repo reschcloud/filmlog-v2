@@ -78,7 +78,7 @@ export function renderSearch(ctx: ViewContext): void {
 
   async function load(q: string, frameOffset: number, rollOffset: number, mode: "replace" | "frames" | "rolls"): Promise<void> {
     const my = ++seq;
-    if (mode === "replace") setLoading(out, "Suche …");
+    const release = mode === "replace" ? setLoading(out, "Suche …") : undefined;
     try {
       const params = new URLSearchParams({
         q,
@@ -115,6 +115,8 @@ export function renderSearch(ctx: ViewContext): void {
       } else {
         toast(errMsg(e), "error");
       }
+    } finally {
+      release?.();
     }
   }
 

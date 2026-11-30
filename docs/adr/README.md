@@ -50,6 +50,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“) |
 | [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
 | [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
+| [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010) |
 
 ## Vorlage
 

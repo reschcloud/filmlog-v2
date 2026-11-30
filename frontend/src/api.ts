@@ -23,9 +23,15 @@ export interface RequestOptions {
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 let unauthorizedHandler: (() => void) | null = null;
+let activeRequests = 0;
 
 export function setUnauthorizedHandler(fn: () => void): void {
   unauthorizedHandler = fn;
+}
+
+/** Für das verzögerte PWA-Update: Während eines Requests nicht neu laden. */
+export function hasActiveRequests(): boolean {
+  return activeRequests > 0;
 }
 
 function extractError(data: unknown, status: number): string {
@@ -67,6 +73,7 @@ async function request<T>(
 
   let res: Response;
   let text: string;
+  activeRequests += 1;
   try {
     res = await fetch(path, init);
     text = await res.text();
@@ -78,6 +85,7 @@ async function request<T>(
     throw new NetworkError();
   } finally {
     window.clearTimeout(timer);
+    activeRequests -= 1;
   }
 
   // 502/503/504: Proxy/Server antwortet nicht brauchbar – wie offline behandeln.

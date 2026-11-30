@@ -210,6 +210,25 @@ body {
 .more-item::after { content: "›"; font-size: 22px; color: var(--red-dim); }
 @media (hover: hover) { .more-item:hover { background: var(--paper-dim); } }
 
+.update-hint {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--paper); color: var(--ink);
+  border-left: 5px solid var(--amber); border-radius: 3px;
+  padding: 12px 10px 12px 16px; margin: 0 0 16px;
+}
+.update-hint-body { flex: 1; min-width: 0; }
+.update-hint-title { font-family: var(--font-display); font-weight: 700; font-size: var(--medium); }
+.update-hint-text { font-size: var(--small); color: var(--ink-soft); margin-top: 2px; }
+.update-hint-text a { color: var(--red-dim); font-weight: 700; }
+.update-hint-close {
+  flex-shrink: 0; width: 44px; height: 44px; margin: -8px -4px 0 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 999px;
+  color: inherit; font-size: 22px; line-height: 1; cursor: pointer; opacity: .7;
+}
+.update-hint-close:focus-visible { outline: 2px solid var(--amber); outline-offset: 0; }
+@media (hover: hover) { .update-hint-close:hover { opacity: 1; background: rgba(127, 127, 127, 0.16); } }
+
 /* ---- Views ---- */
 .view-title {
   font-family: var(--font-display);
@@ -1089,11 +1108,15 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   text-decoration: none; cursor: pointer;
 }
 @media (hover: hover) { .detail-csv-btn:hover { background: var(--amber-dim); border-color: var(--amber-dim); } }
-@media (hover: hover) { .detail-del-btn:hover { background: var(--red); border-color: var(--red); color: var(--paper); } }
 .detail-actions .status-btn-back { color: var(--paper-dim); border-color: rgba(242,234,217,0.4); }
 @media (hover: hover) { .detail-actions .status-btn-back:hover { color: var(--paper); background: var(--amber-dim); } }
 .detail-liste .eintrag-form { margin: 4px 0; }
 .eintrag-highlight { outline: 3px solid var(--amber); }
+.danger-zone {
+  margin-top: 28px; padding-top: 16px;
+  border-top: 1px solid var(--paper-dim);
+}
+.danger-zone .field-note { margin: 0 0 12px; }
 
 
 /* Neue Aufnahme */

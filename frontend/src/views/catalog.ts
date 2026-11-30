@@ -1,6 +1,7 @@
 import { api, errMsg } from "../api";
 import { reloadCatalog } from "../lib/data";
-import { optionsHtml, qs, qsa, setErrorState, setLoading, showError, toast, withBusy } from "../lib/dom";
+import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
+import { optionsHtml, qs, qsa, setErrorState, setLoading, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { CAMERA_FORMATS, FILM_FORMATS, FILM_TYPES, TYPE_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
@@ -136,6 +137,9 @@ const PRESETS = [
 ];
 
 const openSections = new Set<string>();
+const DRAFT_PREFIX = "filmlog:draft:catalog";
+
+const draftKey = (key: string, id: number | null): string => `${DRAFT_PREFIX}:${key}:${id ?? "new"}`;
 
 export async function renderCatalog(ctx: ViewContext): Promise<void> {
   const { el } = ctx;
@@ -159,9 +163,11 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
   let focusPending = false;
 
   function formHtml(sec: Section, item: Item | null): string {
+    const draft = loadDraft<Record<string, unknown>>(draftKey(sec.key, item ? item.id : null));
     const fields = sec.fields
       .map((f) => {
-        const v = item ? item[f.name] : f.kind === "select" ? f.options?.[0]?.value : "";
+        const original = item ? item[f.name] : f.kind === "select" ? f.options?.[0]?.value : "";
+        const v = draft && Object.prototype.hasOwnProperty.call(draft, f.name) ? draft[f.name] : original;
         if (f.kind === "select") {
           return `<label>${escapeHtml(f.label)}<select name="${f.name}"${f.required ? " required" : ""}>${optionsHtml(f.options ?? [], str(v))}</select></label>`;
         }
@@ -173,7 +179,9 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
       .join("");
     let lenses = "";
     if (sec.lensPicker) {
-      const assigned = new Set<number>(Array.isArray(item?.lens_ids) ? (item?.lens_ids as number[]) : []);
+      const draftLenses = draft && Array.isArray(draft.lens_ids) ? (draft.lens_ids as number[]) : null;
+      const itemLenses = Array.isArray(item?.lens_ids) ? (item.lens_ids as number[]) : [];
+      const assigned = new Set<number>(draftLenses ?? itemLenses);
       const list = catalog.lenses.filter((l) => !l.archived || assigned.has(l.id));
       lenses = `
         <fieldset class="lens-picker">
@@ -255,8 +263,8 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
     qsa<HTMLFormElement>(body, "form.cat-form").forEach(bindForm);
     qsa<HTMLElement>(body, ".cat-row").forEach((row) => {
       const open = () => {
-        const openForm = body.querySelector("form.cat-form");
-        if (openForm && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
+        if (editing && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
+        discardEditingDraft();
         editing = { key: row.dataset.key ?? "", id: Number(row.dataset.id) };
         focusPending = true;
         paint();
@@ -281,11 +289,32 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
 
   const secOf = (key: string | undefined): Section | undefined => SECTIONS.find((s) => s.key === key);
 
+  function discardEditingDraft(): void {
+    if (editing) clearDraft(draftKey(editing.key, editing.id));
+  }
+
   function bindForm(form: HTMLFormElement): void {
     const sec = secOf(form.dataset.key);
     if (!sec) return;
     const id = form.dataset.id ? Number(form.dataset.id) : null;
+    const key = draftKey(sec.key, id);
+    const collectDraft = (): Record<string, unknown> => {
+      const data: Record<string, unknown> = {};
+      for (const f of sec.fields) {
+        const input = form.elements.namedItem(f.name) as HTMLInputElement | HTMLSelectElement;
+        data[f.name] = input.value;
+      }
+      if (sec.lensPicker) {
+        data.lens_ids = qsa<HTMLInputElement>(form, "input[name=lens_ids]:checked").map((c) => Number(c.value));
+      }
+      return data;
+    };
+    const persistDraft = () => saveDraft(key, collectDraft());
+    form.addEventListener("input", persistDraft);
+    form.addEventListener("change", persistDraft);
+
     qs(form, "[data-act=cancel]").onclick = () => {
+      clearDraft(key);
       editing = null;
       paint();
     };
@@ -310,11 +339,12 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
         try {
           if (id === null) await api.post(`/api/v2/${sec.path}`, payload);
           else await api.patch(`/api/v2/${sec.path}/${id}`, payload);
+          clearDraft(key);
           editing = null;
           toast("Gespeichert.", "ok");
           await refresh();
         } catch (e) {
-          showError(form, errMsg(e));
+          toast(errMsg(e), "error");
         }
       });
     };
@@ -334,8 +364,8 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
     const item = id !== null ? sec.items(catalog).find((i) => i.id === id) : undefined;
 
     if (act === "new") {
-      const openForm = body.querySelector("form.cat-form");
-      if (openForm && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
+      if (editing && !confirm("Nicht gespeicherte Änderungen verwerfen?")) return;
+      discardEditingDraft();
       editing = { key: sec.key, id: null };
       focusPending = true;
       paint();
@@ -352,6 +382,8 @@ export async function renderCatalog(ctx: ViewContext): Promise<void> {
           if (res.deleted === false && res.archived) {
             toast(`„${sec.title1(item)}“ wird noch verwendet und wurde archiviert.`, "info", 6000);
           } else {
+            clearDraft(draftKey(sec.key, item.id));
+            editing = null;
             toast("Gelöscht.", "ok");
           }
           await refresh();

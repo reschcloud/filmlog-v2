@@ -1,8 +1,26 @@
 import { errMsg } from "../api";
-import { withBusy, toast } from "../lib/dom";
+import { qs, withBusy, toast } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { discardFailed, flushQueue, listFailed, retryFailed } from "../lib/queue";
+import { dismissUpdate, getAvailableUpdate } from "../lib/updateCheck";
 import type { ViewContext } from "../lib/view";
+
+async function showUpdateHint(ctx: ViewContext, host: HTMLElement): Promise<void> {
+  const info = await getAvailableUpdate();
+  if (!info || !ctx.alive()) return;
+  host.innerHTML = `
+    <div class="update-hint">
+      <div class="update-hint-body">
+        <div class="update-hint-title">Filmlog ${escapeHtml(info.version)} ist verfügbar</div>
+        <div class="update-hint-text">Du nutzt ${escapeHtml(__APP_VERSION__)}. <a href="${escapeHtml(info.url)}" target="_blank" rel="noopener noreferrer">Release ansehen</a></div>
+      </div>
+      <button type="button" class="update-hint-close" aria-label="Update-Hinweis ausblenden" title="Ausblenden">×</button>
+    </div>`;
+  host.querySelector<HTMLButtonElement>(".update-hint-close")?.addEventListener("click", () => {
+    dismissUpdate(info.version);
+    host.replaceChildren();
+  });
+}
 
 export async function renderMore(ctx: ViewContext): Promise<void> {
   const failed = await listFailed();
@@ -11,6 +29,7 @@ export async function renderMore(ctx: ViewContext): Promise<void> {
 
   ctx.el.innerHTML = `
     <h1 class="view-title">Mehr</h1>
+    <div id="updateHint"></div>
     ${
       failed.length
         ? `<p class="dashboard-label">Nicht gesendet (${failedCount})</p>
@@ -41,6 +60,8 @@ export async function renderMore(ctx: ViewContext): Promise<void> {
       <a class="more-item" href="#optionen">Auswahllisten</a>
       <a class="more-item" href="#einstellungen">Einstellungen</a>
     </div>`;
+
+  void showUpdateHint(ctx, qs<HTMLElement>(ctx.el, "#updateHint")).catch(() => undefined);
 
   ctx.el.querySelectorAll<HTMLButtonElement>("button[data-retry]").forEach((btn) => {
     btn.onclick = () =>

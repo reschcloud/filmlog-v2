@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2026-11-30 (v2.8.1, ADR-0028 bis ADR-0033).
+Stand: 2026-11-30 (v2.9.0, ADR-0028 bis ADR-0034).
 Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
 
 ## Am echten iPhone prüfen
@@ -29,6 +29,8 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
       Netzwechsel (WLAN an/aus, Flugmodus, Server kurz weg) auf einem echten iPhone prüfen.
 - [ ] **Toasts (v2.8.1):** ×-Trefferfläche und Wischgeste nach links/rechts auf einem echten iPhone prüfen;
       vertikales Scrollen darf dabei nicht blockiert werden.
+- [ ] **Update-Hinweis und verzögertes PWA-Update (ADR-0034):** Auf dem iPhone prüfen, dass ein neuer
+      Service Worker nicht während der Aufnahme neu lädt und der Hinweis unter „Mehr“ erscheint.
 - [ ] **Untere Navigation in Safari und als installierte PWA:** Abstand zum Home-Indikator (v2.7.2) in
       beiden Varianten angenehm.
 - [ ] **Hintergrund-Sync:** Während des Lesens von „Zuletzt“ eine Offline-Aufnahme senden lassen; die Seite
@@ -41,25 +43,3 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
 - **401 beim ersten Laden** ist die Sitzungsprüfung vor dem Login und kein Fehler.
 - **„Choose File“** erscheint nur im englischsprachigen Testbrowser; iOS zeigt den deutschen Systemtext.
 - **Kein Pull-to-Refresh:** bewusst abgeschaltet, damit der Gummiband-Effekt keine festen Flächen verschiebt.
-
-## Noch offen (aus der App-Prüfung v2.7.11)
-
-- **Ladezustände kürzen die Seite:** `setLoading` in Stats, „Zuletzt“ und Suche ersetzt den Inhalt durch
-  eine Zeile; danach ist die Scrollposition weg. Lösung: Höhe reservieren oder Anker wiederherstellen.
-- **„Mehr anzeigen“ geht beim Hintergrund-Sync verloren:** Die Ansicht wird neu geladen (jetzt mit
-  Scrollposition), die nachgeladenen Seiten fehlen aber.
-- **Katalog ohne Entwürfe:** Beim Archivieren/Löschen mit offenem Formular gehen ungespeicherte Eingaben
-  verloren; es gibt keine Rückfrage.
-- **Import liest Dateien erneut:** Der echte Import verwendet die Datei-Auswahl ein zweites Mal; wurde sie
-  zwischendurch geändert, weicht er von der Vorschau ab.
-- **Service-Worker-Update:** `skipWaiting` kann die Seite mitten in der Aufnahme neu laden. Entwürfe retten
-  die Eingabe, ein laufender Request geht verloren.
-- **Film löschen** steht in der Lesezeile des Filmdetails, obwohl ADR-0024 es im Bearbeiten-Formular verlangt.
-- **Formularfehler in Katalog und Einstellungen** erscheinen weiterhin oben im Formular und scrollen dorthin
-  (`showError`); im Aufnahme- und Filmformular sind es bereits Toasts.
-
-## Ideen für später
-
-- **Update-Hinweis in der App:** Wenn auf GitHub ein neuer Release-Tag verfügbar ist, soll die App
-  unaufdringlich darauf hinweisen (z. B. unter „Mehr“ oder „Einstellungen“). Nicht im Feld den Kernprozess
-  stören; im manuellen Offline-Modus nicht prüfen.

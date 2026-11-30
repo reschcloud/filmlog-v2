@@ -23,6 +23,7 @@ export async function renderRecent(ctx: ViewContext): Promise<void> {
 
   let items: FrameWithRoll[] = [];
   let cursor: string | null = null;
+  let seq = 0;
 
   api
     .get<Roll[]>("/api/v2/rolls?sort=recent")
@@ -64,10 +65,12 @@ export async function renderRecent(ctx: ViewContext): Promise<void> {
   }
 
   async function load(reset: boolean): Promise<void> {
+    const my = ++seq;
+    let release: (() => void) | undefined;
     if (reset) {
       items = [];
       cursor = null;
-      setLoading(list);
+      release = setLoading(list);
     }
     const limit = filterRoll ? 36 : 25;
     const params = new URLSearchParams({ limit: String(limit) });
@@ -75,17 +78,19 @@ export async function renderRecent(ctx: ViewContext): Promise<void> {
     if (!reset && cursor) params.set("cursor", cursor);
     try {
       const res = await api.get<RecentFrames>(`/api/v2/frames/recent?${params.toString()}`);
-      if (!ctx.alive()) return;
+      if (!ctx.alive() || my !== seq) return;
       items = reset ? res.items : [...items, ...res.items];
       cursor = res.next_cursor;
       paint();
     } catch (e) {
-      if (!ctx.alive()) return;
+      if (!ctx.alive() || my !== seq) return;
       if (reset) setErrorState(list, e);
       else {
         toast(errMsg(e), "error");
         paint();
       }
+    } finally {
+      release?.();
     }
   }
 
