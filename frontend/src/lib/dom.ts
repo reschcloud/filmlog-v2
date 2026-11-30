@@ -27,12 +27,45 @@ export function toast(
   const host = document.getElementById("toasts");
   if (!host) return;
   if (key) host.querySelectorAll<HTMLElement>(".toast").forEach((t) => t.dataset.key === key && t.remove());
+
   const el = document.createElement("div");
   el.className = `toast toast-${kind}`;
   if (key) el.dataset.key = key;
   const text = document.createElement("span");
   text.textContent = message;
   el.appendChild(text);
+
+  let dismissed = false;
+  let timer: number | undefined;
+  let timerStartedAt = 0;
+  let remainingMs = kind === "error" ? Math.max(ms, 6000) : ms;
+
+  const pauseTimer = (): void => {
+    if (timer === undefined) return;
+    window.clearTimeout(timer);
+    timer = undefined;
+    remainingMs = Math.max(0, remainingMs - (Date.now() - timerStartedAt));
+  };
+
+  const dismiss = (direction: 1 | -1 = 1): void => {
+    if (dismissed) return;
+    dismissed = true;
+    pauseTimer();
+    el.classList.remove("is-dragging");
+    el.classList.add("toast-out");
+    el.style.transform = `translateX(${direction * 110}%)`;
+    el.style.opacity = "0";
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => el.remove(), reduce ? 0 : 220);
+  };
+
+  const startTimer = (delay: number): void => {
+    if (dismissed) return;
+    remainingMs = Math.max(0, delay);
+    timerStartedAt = Date.now();
+    timer = window.setTimeout(() => dismiss(), remainingMs);
+  };
+
   if (action) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -43,13 +76,101 @@ export function toast(
       try {
         await action.onClick();
       } finally {
-        el.remove();
+        dismiss();
       }
     };
     el.appendChild(btn);
   }
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-close";
+  close.setAttribute("aria-label", "Schließen");
+  close.title = "Schließen";
+  close.textContent = "×";
+  close.addEventListener("click", () => dismiss());
+  el.appendChild(close);
+
   host.appendChild(el);
-  window.setTimeout(() => el.remove(), kind === "error" ? Math.max(ms, 6000) : ms);
+  startTimer(remainingMs);
+
+  // Horizontal wischen: nach links oder rechts ausblenden. Vertikal bleibt scrollbar.
+  let pointerId: number | null = null;
+  let startX = 0;
+  let startY = 0;
+  let dx = 0;
+  let dragging = false;
+
+  const resetDrag = (animate: boolean): void => {
+    el.classList.remove("is-dragging");
+    if (animate) {
+      el.style.transition = "transform .18s ease, opacity .18s ease";
+      el.style.transform = "";
+      el.style.opacity = "";
+      window.setTimeout(() => {
+        if (!dragging && !dismissed) el.style.transition = "";
+      }, 200);
+    } else {
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
+    }
+  };
+
+  el.addEventListener("pointerdown", (ev) => {
+    if (dismissed || pointerId !== null) return;
+    if ((ev.target as HTMLElement).closest("button,a")) return;
+    pointerId = ev.pointerId;
+    startX = ev.clientX;
+    startY = ev.clientY;
+    dx = 0;
+    dragging = false;
+    el.style.transition = "";
+    pauseTimer();
+  });
+
+  el.addEventListener("pointermove", (ev) => {
+    if (ev.pointerId !== pointerId) return;
+    const mx = ev.clientX - startX;
+    const my = ev.clientY - startY;
+    if (!dragging) {
+      if (Math.abs(mx) < 10 || Math.abs(mx) <= Math.abs(my)) return;
+      dragging = true;
+      el.classList.add("is-dragging");
+      try {
+        el.setPointerCapture(ev.pointerId);
+      } catch {
+        /* Pointer ist schon weg (z. B. bei synthetischen Events) */
+      }
+    }
+    ev.preventDefault();
+    dx = mx;
+    const width = el.offsetWidth || 1;
+    el.style.transform = `translateX(${dx}px)`;
+    el.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / width));
+  });
+
+  const finishDrag = (ev: PointerEvent): void => {
+    if (ev.pointerId !== pointerId) return;
+    pointerId = null;
+    if (dragging) {
+      dragging = false;
+      const width = el.offsetWidth || 1;
+      const threshold = Math.max(60, Math.min(120, width * 0.3));
+      if (Math.abs(dx) >= threshold) {
+        dismiss(dx >= 0 ? 1 : -1);
+        return;
+      }
+      resetDrag(true);
+    } else {
+      resetDrag(false);
+    }
+    // Nach einem Tap oder abgebrochenen Wischen wieder ausblenden.
+    startTimer(Math.max(remainingMs, 1500));
+  };
+
+  el.addEventListener("pointerup", finishDrag);
+  el.addEventListener("pointercancel", finishDrag);
 }
 
 /** Fehlermeldung oben in einen Container setzen (ersetzt vorherige). */

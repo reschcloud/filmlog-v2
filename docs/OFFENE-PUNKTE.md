@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2026-11-30 (v2.8.0, ADR-0028 bis ADR-0033).
+Stand: 2026-11-30 (v2.8.1, ADR-0028 bis ADR-0033).
 Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
 
 ## Am echten iPhone prüfen
@@ -27,6 +27,8 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
       hell und lesbar.
 - [ ] **Verbindungsindikator (ADR-0033):** Tap-Fläche im Header, Farben in Dunkel/Hell und das Verhalten bei
       Netzwechsel (WLAN an/aus, Flugmodus, Server kurz weg) auf einem echten iPhone prüfen.
+- [ ] **Toasts (v2.8.1):** ×-Trefferfläche und Wischgeste nach links/rechts auf einem echten iPhone prüfen;
+      vertikales Scrollen darf dabei nicht blockiert werden.
 - [ ] **Untere Navigation in Safari und als installierte PWA:** Abstand zum Home-Indikator (v2.7.2) in
       beiden Varianten angenehm.
 - [ ] **Hintergrund-Sync:** Während des Lesens von „Zuletzt“ eine Offline-Aufnahme senden lassen; die Seite
