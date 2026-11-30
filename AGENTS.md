@@ -113,3 +113,5 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
   nicht im Reverse-Proxy überschreiben.
 - Offline-Queue liegt in IndexedDB (`frontend/src/lib/queue.ts`); Frames werden mit `client_id` idempotent
   gesendet – beim Ändern von `POST /rolls/{n}/frames` diese Idempotenz erhalten.
+- Offline-Entscheidungen laufen über `frontend/src/lib/connection.ts`: `isOffline()` für sichere
+  Queue-Entscheidungen, `isNetworkBlocked()` für harte Abbrüche. Nicht direkt `navigator.onLine` prüfen.

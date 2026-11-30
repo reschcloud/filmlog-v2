@@ -961,14 +961,20 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
 }
 .queue-badge[hidden] { display: none; }
 .net-badge {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  min-width: 44px; min-height: 44px; padding: 0 8px;
   font-family: var(--font-mono); font-size: var(--x-small); font-weight: 700;
-  text-transform: uppercase; color: var(--red-bright);
+  text-transform: uppercase; color: var(--ok, var(--amber-bright));
+  background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .net-badge::before {
   content: ""; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--red-bright); box-shadow: 0 0 0 2px rgba(242,234,217,0.35);
+  background: currentColor; box-shadow: 0 0 0 2px rgba(242,234,217,0.35);
 }
+.net-badge.is-manual { color: var(--amber); }
+.net-badge.is-offline { color: var(--red-bright); }
+.net-badge:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .net-text { display: none; }
 @media (min-width: 480px) { .net-text { display: inline; } }
 

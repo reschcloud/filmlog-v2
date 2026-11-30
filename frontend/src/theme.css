@@ -23,6 +23,7 @@
   --amber-bright: #f0a06e;
   --muted: #c9bfae;
   --ok: #2f7d4a;
+  --ok-bright: #7cc79b;
   --font-mono: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --x-small: 14px;
@@ -102,12 +103,19 @@
   letter-spacing: 0;
   text-transform: none;
 }
-/* Platz reservieren: Der Sende-Button soll beim Verbindungswechsel nicht wandern. */
-.theme .net-badge { color: var(--red-bright); font-size: var(--small); text-transform: none; letter-spacing: 0; visibility: hidden; }
-.theme .net-badge.is-offline { visibility: visible; }
+/* Verbindungsstatus ist immer sichtbar; ein Tap schaltet den Offline-Modus. */
+.theme .net-badge { color: var(--ok-bright); font-size: var(--small); text-transform: none; letter-spacing: 0; }
+.theme .net-badge.is-manual { color: var(--amber); }
+.theme .net-badge.is-offline { color: var(--red-bright); }
 .theme .net-badge::before { width: 10px; height: 10px; }
+@media (hover: hover) { .theme .net-badge:hover { background: var(--bg-soft); } }
+.theme .net-badge:active { background: var(--bg-soft); }
 .theme .net-text { display: none; }
 @media (min-width: 360px) { .theme .net-text { display: inline; } }
+
+/* Auf dem Login sichtbar lassen: Sonst käme man aus dem manuellen Offline-Modus nicht heraus. */
+.logged-out .header-actions { display: flex; }
+.logged-out .queue-badge { display: none; }
 
 /* ---- Untere Navigation ---- */
 .theme .bottom-nav {
@@ -856,6 +864,7 @@
   --amber: #d96f3a;
   --amber-dim: #8f3f1d;
   --amber-bright: #e08a5a;
+  --ok: #2b6b42;
 }
 
 .theme[data-theme="light"] body { background: var(--bg); color: var(--ink); }
@@ -877,9 +886,11 @@
   color: var(--amber-dim);
   background: rgba(217, 111, 58, 0.14);
 }
-.theme[data-theme="light"] .net-badge { color: var(--red-dim); }
+.theme[data-theme="light"] .net-badge { color: var(--ok); }
+.theme[data-theme="light"] .net-badge.is-manual { color: var(--amber-dim); }
+.theme[data-theme="light"] .net-badge.is-offline { color: var(--red-dim); }
 .theme[data-theme="light"] .net-badge::before {
-  background: var(--red-dim);
+  background: currentColor;
   box-shadow: 0 0 0 2px rgba(26, 22, 17, 0.12);
 }
 .theme[data-theme="light"] .card { border: 1px solid rgba(26, 22, 17, 0.06); }

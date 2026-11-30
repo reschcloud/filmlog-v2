@@ -1,11 +1,13 @@
 import { api, ApiError, NetworkError } from "../api";
 import { cacheClear } from "./cache";
+import { isNetworkBlocked } from "./connection";
 
 export const session: { username: string | null } = { username: null };
 
 export type MeResult = "ok" | "unauthorized" | "offline";
 
 export async function fetchMe(): Promise<MeResult> {
+  if (isNetworkBlocked()) return "offline";
   try {
     const me = await api.get<{ username: string }>("/auth/me", { timeoutMs: 6000 });
     session.username = me.username;

@@ -1,5 +1,6 @@
-import { api, ApiError } from "../api";
+import { api, ApiError, isOfflineError } from "../api";
 import type { CreateFramePayload, Frame } from "../types";
+import { isNetworkBlocked, markUnreachable } from "./connection";
 import { EVT_QUEUE, EVT_SYNCED, emit } from "./events";
 
 const DB_NAME = "filmlog";
@@ -179,6 +180,8 @@ async function doFlush(): Promise<FlushResult> {
   const result: FlushResult = { sent: 0, dropped: [], remaining: 0, skipped: false };
   const items = await listQueue();
   for (const item of items) {
+    // Der Nutzer kann jederzeit in den Offline-Modus wechseln.
+    if (isNetworkBlocked()) break;
     try {
       await api.post<Frame[]>(`/api/v2/rolls/${item.roll_number}/frames`, item.payload, { timeoutMs: 20000 });
       await removeItem(item.client_id);
@@ -202,6 +205,7 @@ async function doFlush(): Promise<FlushResult> {
         result.dropped.push({ item, message: e.message });
       } else {
         // Netz weg, 5xx, 401 o. Ä.: behalten und später erneut versuchen
+        if (isOfflineError(e)) markUnreachable();
         break;
       }
     }
@@ -213,7 +217,7 @@ async function doFlush(): Promise<FlushResult> {
 /** Offline-Warteschlange nacheinander senden. Läuft nie doppelt (auch nicht in mehreren Tabs). */
 export function flushQueue(): Promise<FlushResult> {
   if (flushing) return flushing;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+  if (isNetworkBlocked()) {
     return queueCount().then((remaining) => ({ sent: 0, dropped: [], remaining, skipped: true }));
   }
   const exec = async (): Promise<FlushResult> => {

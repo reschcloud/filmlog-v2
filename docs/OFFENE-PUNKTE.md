@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2026-11-29 (v2.7.11, ADR-0028 bis ADR-0031).
+Stand: 2026-11-30 (v2.8.0, ADR-0028 bis ADR-0033).
 Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
 
 ## Am echten iPhone prüfen
@@ -25,6 +25,8 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
       Hover-Zustand.
 - [ ] **Dunkel-/Auto-Modus:** Auswahllisten, Datum/Uhrzeit, Datei-Auswahl und Systempicker auf hellen Karten
       hell und lesbar.
+- [ ] **Verbindungsindikator (ADR-0033):** Tap-Fläche im Header, Farben in Dunkel/Hell und das Verhalten bei
+      Netzwechsel (WLAN an/aus, Flugmodus, Server kurz weg) auf einem echten iPhone prüfen.
 - [ ] **Untere Navigation in Safari und als installierte PWA:** Abstand zum Home-Indikator (v2.7.2) in
       beiden Varianten angenehm.
 - [ ] **Hintergrund-Sync:** Während des Lesens von „Zuletzt“ eine Offline-Aufnahme senden lassen; die Seite
@@ -53,3 +55,9 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
 - **Film löschen** steht in der Lesezeile des Filmdetails, obwohl ADR-0024 es im Bearbeiten-Formular verlangt.
 - **Formularfehler in Katalog und Einstellungen** erscheinen weiterhin oben im Formular und scrollen dorthin
   (`showError`); im Aufnahme- und Filmformular sind es bereits Toasts.
+
+## Ideen für später
+
+- **Update-Hinweis in der App:** Wenn auf GitHub ein neuer Release-Tag verfügbar ist, soll die App
+  unaufdringlich darauf hinweisen (z. B. unter „Mehr“ oder „Einstellungen“). Nicht im Feld den Kernprozess
+  stören; im manuellen Offline-Modus nicht prüfen.

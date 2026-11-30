@@ -1,4 +1,5 @@
-import { api, isOfflineError } from "../api";
+import { api, isOfflineError, NetworkError } from "../api";
+import { isNetworkBlocked, isOffline } from "./connection";
 
 const PREFIX = "filmlog.cache.";
 
@@ -46,8 +47,17 @@ export interface Cached<T> {
 /** GET mit localStorage-Fallback bei Netzwerkfehlern. */
 export async function fetchCached<T>(key: string, path: string, cachedTimeoutMs = 8000): Promise<Cached<T>> {
   const cached = cacheGet<T>(key);
+  // Manuell/hart offline: gar nicht erst warten.
+  if (isNetworkBlocked()) {
+    if (cached) return { data: cached.data, stale: true };
+    throw new NetworkError("Offline – keine gespeicherten Daten.");
+  }
+  // Server zuletzt nicht erreichbar: bekannten Stand sofort zeigen; ohne Cache
+  // trotzdem versuchen, damit sich die App von selbst erholt.
+  const offline = isOffline();
+  if (cached && offline) return { data: cached.data, stale: true };
   try {
-    const data = await api.get<T>(path, cached ? { timeoutMs: cachedTimeoutMs } : undefined);
+    const data = await api.get<T>(path, cached || offline ? { timeoutMs: cachedTimeoutMs } : undefined);
     cacheSet(key, data);
     return { data, stale: false };
   } catch (e) {

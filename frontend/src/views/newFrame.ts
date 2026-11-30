@@ -1,4 +1,5 @@
 import { api, errMsg, isOfflineError } from "../api";
+import { isOffline } from "../lib/connection";
 import { cachedFrameSuggestion, getCatalog, getDashboard, getFrameSuggestion } from "../lib/data";
 import { formatDate, nowIsoLocal, nowTimeStr, todayStr } from "../lib/dates";
 import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
@@ -627,7 +628,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
 
     await withBusy(submits, async () => {
       try {
-        if (navigator.onLine === false) return await saveOffline();
+        if (isOffline()) return await saveOffline();
         if ((await queueCount()) > 0) await flushQueue().catch(() => undefined);
         const frames = await api.post<Frame[]>(`/api/v2/rolls/${roll}/frames`, payload, { timeoutMs: 15000 });
         const first = frames[0];

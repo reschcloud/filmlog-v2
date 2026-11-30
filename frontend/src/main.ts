@@ -5,6 +5,16 @@ import { setUnauthorizedHandler } from "./api";
 import { fetchMe } from "./lib/auth";
 import { initTheme } from "./lib/theme";
 import { setErrorState, toast } from "./lib/dom";
+import {
+  checkReachable,
+  connectionState,
+  EVT_CONNECTION,
+  initConnection,
+  isManualOffline,
+  isNetworkBlocked,
+  isOffline,
+  setManualOffline,
+} from "./lib/connection";
 import { EVT_QUEUE, EVT_SYNCED } from "./lib/events";
 import { currentRoute, setRerender } from "./lib/nav";
 import { failedFrameCount, flushQueue, queueCount, queuedFrameCount, type FlushResult } from "./lib/queue";
@@ -145,15 +155,33 @@ async function syncQueue(announce: boolean): Promise<void> {
   }
   const res = await flushQueue();
   if (announce && res.sent === 0 && res.dropped.length === 0) {
-    toast(res.skipped ? "Offline – wird später gesendet." : "Senden nicht möglich, später erneut.", "error");
+    const skipped = isManualOffline()
+      ? "Offline-Modus – zum Senden oben auf „offline“ tippen."
+      : "Offline – wird später gesendet.";
+    toast(res.skipped ? skipped : "Senden nicht möglich, später erneut.", "error");
   }
 }
 
 function updateNet(): void {
-  // visibility statt hidden: Sonst wandert der Sende-Button bei jedem Verbindungswechsel.
-  const offline = !navigator.onLine;
-  netBadge.classList.toggle("is-offline", offline);
-  netBadge.setAttribute("aria-hidden", String(!offline));
+  const state = connectionState();
+  const label = state === "online" ? "online" : state === "unreachable" ? "kein Netz" : "offline";
+  const title =
+    state === "manual"
+      ? "Offline-Modus an – antippen, um wieder zu senden"
+      : state === "offline"
+        ? "Kein Netz – Aufnahmen werden lokal gespeichert"
+        : state === "unreachable"
+          ? "Server nicht erreichbar – antippen zum Prüfen"
+          : "Online – antippen für Offline-Modus";
+  netBadge.classList.toggle("is-manual", state === "manual");
+  netBadge.classList.toggle("is-offline", state === "offline" || state === "unreachable");
+  // Nur online/manuell ist ein echter Umschalter; sonst zeigt der Tap nur an bzw. prüft.
+  if (state === "online" || state === "manual") netBadge.setAttribute("aria-pressed", String(isManualOffline()));
+  else netBadge.removeAttribute("aria-pressed");
+  netBadge.title = title;
+  netBadge.setAttribute("aria-label", title);
+  const text = netBadge.querySelector<HTMLElement>(".net-text");
+  if (text) text.textContent = label;
 }
 
 setRerender((keepScroll) => renderRoute(keepScroll));
@@ -185,15 +213,49 @@ window.addEventListener(EVT_SYNCED, (ev) => {
 });
 
 queueBadge.addEventListener("click", () => void syncQueue(true));
-window.addEventListener("online", () => {
-  updateNet();
-  void syncQueue(false);
+
+netBadge.addEventListener("click", () => {
+  const state = connectionState();
+  if (state === "manual") {
+    setManualOffline(false);
+    if (isNetworkBlocked()) {
+      toast("Offline-Modus aus – weiterhin kein Netz.", "info");
+    } else {
+      toast("Offline-Modus aus – Senden wird versucht.", "ok");
+      void syncQueue(false);
+    }
+    return;
+  }
+  if (state === "offline") {
+    toast("Kein Netz – Aufnahmen werden lokal gespeichert.", "info");
+    return;
+  }
+  if (state === "unreachable") {
+    toast("Verbindung wird geprüft …", "info", 2000);
+    void checkReachable().then((ok) => {
+      toast(
+        ok ? "Server wieder erreichbar." : "Server nicht erreichbar – Aufnahmen werden lokal gespeichert.",
+        ok ? "ok" : "error",
+      );
+    });
+    return;
+  }
+  setManualOffline(true);
+  toast("Offline-Modus an – Aufnahmen werden lokal gespeichert. Zum Senden oben wieder antippen.", "info");
 });
-window.addEventListener("offline", updateNet);
+
+window.addEventListener(EVT_CONNECTION, () => {
+  updateNet();
+  if (isOffline()) return;
+  void syncQueue(false);
+  const route = currentRoute().name;
+  if (route === "start" || route === "zuletzt") renderRoute(true);
+});
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void syncQueue(false);
 });
 window.setInterval(() => void syncQueue(false), 60_000);
+initConnection();
 updateNet();
 
 registerSW({ immediate: true });

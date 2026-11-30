@@ -49,6 +49,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0030](0030-kompaktes-handy-layout.md) | Kompaktes Handy-Layout, Speicherbutton beim neuen Film im Formularfluss, nach einer Aufnahme zurück zu Start. | Accepted |
 | [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“) |
 | [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
+| [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
 
 ## Vorlage
 

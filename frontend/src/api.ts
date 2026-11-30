@@ -1,3 +1,5 @@
+import { isNetworkBlocked, markReachable, markUnreachable } from "./lib/connection";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -47,6 +49,7 @@ async function request<T>(
   body?: unknown,
   opts: RequestOptions = {},
 ): Promise<T> {
+  if (isNetworkBlocked()) throw new NetworkError("Offline – keine Verbindung.");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") headers["X-Filmlog"] = "1";
   const init: RequestInit = { method, headers, credentials: "same-origin" };
@@ -68,6 +71,7 @@ async function request<T>(
     res = await fetch(path, init);
     text = await res.text();
   } catch (e) {
+    markUnreachable();
     if (e instanceof DOMException && e.name === "AbortError") {
       throw new NetworkError("Zeitüberschreitung – bitte erneut versuchen.");
     }
@@ -75,6 +79,10 @@ async function request<T>(
   } finally {
     window.clearTimeout(timer);
   }
+
+  // 502/503/504: Proxy/Server antwortet nicht brauchbar – wie offline behandeln.
+  if (res.status === 502 || res.status === 503 || res.status === 504) markUnreachable();
+  else markReachable();
 
   let data: unknown = null;
   if (text) {
