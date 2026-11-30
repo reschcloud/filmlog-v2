@@ -51,6 +51,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
 | [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
 | [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010) |
+| [0035](0035-lizenz-eupl-1.2.md) | Projektlizenz EUPL-1.2; Drittlizenztexte und Lizenzseite werden mit der App ausgeliefert. | Accepted |
 
 ## Vorlage
 

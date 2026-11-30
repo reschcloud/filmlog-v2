@@ -1,5 +1,8 @@
 # Filmlog → ExifTool
 
+Teil von Filmlog, lizenziert unter der EUPL-1.2 (siehe `../COPYING`). ExifTool selbst wird nicht
+mitgeliefert und muss separat installiert werden.
+
 Interaktives Kommandozeilen-Skript (kein GUI nötig, läuft unter Windows,
 macOS und Linux): liest einen abgeschlossenen Film aus
 [Filmlog](../filmlog) und schreibt die Daten jeder einzelnen Aufnahme per

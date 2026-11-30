@@ -118,3 +118,5 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
   Queue-Entscheidungen, `isNetworkBlocked()` für harte Abbrüche. Nicht direkt `navigator.onLine` prüfen.
 - PWA-Updates laufen über `frontend/src/lib/updateWatcher.ts` (kein direkter Reload); der GitHub-
   Release-Hinweis über `frontend/src/lib/updateCheck.ts` (24-h-Cache, nur online).
+- Projektlizenz ist EUPL-1.2 (`COPYING`); Drittlizenztexte liegen unter `frontend/public/licenses/`,
+  die Übersicht in `THIRD-PARTY-NOTICES.md`. Neue Laufzeitabhängigkeiten dort ergänzen.

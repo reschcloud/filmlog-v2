@@ -239,4 +239,12 @@ Die Daten lassen sich übernehmen, siehe oben. Fragen und Fehler zu v1 gehören 
 
 ## Lizenz
 
-GPL-3.0-or-later, siehe `COPYING`. Schriftart TMT Limkin: siehe `frontend/src/fonts/TMT_limkin_license.txt`.
+Copyright (C) 2026 Michael Resch
+
+Lizenziert unter der **European Union Public Licence v. 1.2 (EUPL-1.2)**, siehe `COPYING`.
+Die Lizenz ist unter anderem mit GPLv2, GPLv3, AGPLv3, MPL-2.0 und LGPL kompatibel.
+
+Schriftarten und weitere Drittkomponenten: siehe `THIRD-PARTY-NOTICES.md`. Die Schriftarten
+TMT Limkin und Nunito stehen unter der SIL Open Font License 1.1; die Lizenztexte liegen unter
+`frontend/public/licenses/` und werden mit der App ausgeliefert. In der App führt
+„Mehr → Lizenzen“ auf die Lizenzseite.

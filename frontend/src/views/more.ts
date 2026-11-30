@@ -59,6 +59,7 @@ export async function renderMore(ctx: ViewContext): Promise<void> {
       <a class="more-item" href="#stats">Stats</a>
       <a class="more-item" href="#optionen">Auswahllisten</a>
       <a class="more-item" href="#einstellungen">Einstellungen</a>
+      <a class="more-item" href="/licenses.html">Lizenzen</a>
     </div>`;
 
   void showUpdateHint(ctx, qs<HTMLElement>(ctx.el, "#updateHint")).catch(() => undefined);

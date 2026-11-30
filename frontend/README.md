@@ -33,3 +33,9 @@ Mit lokalem Node: `npm install`, `npm run dev`, `npm run build`.
 `dist/` statisch ausliefern. `index.html`, `sw.js` und `manifest.webmanifest` mit
 `Cache-Control: no-cache`, `assets/*` mit `immutable`. Alle unbekannten Pfade außer
 `/api`, `/auth`, `/client`, `/healthz` auf `index.html` zurückfallen lassen.
+
+## Lizenz
+
+Teil von Filmlog, lizenziert unter der EUPL-1.2 (siehe `../COPYING`). Die Lizenztexte der
+mitgelieferten Schriftarten und Bibliotheken liegen unter `public/licenses/` und sind in der App
+unter `/licenses.html` erreichbar.

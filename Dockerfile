@@ -20,8 +20,8 @@ RUN /venv/bin/pip install /src/backend
 FROM python:3.12-slim
 LABEL org.opencontainers.image.title="Filmlog" \
       org.opencontainers.image.description="Analoges Aufnahmeprotokoll" \
-      org.opencontainers.image.source="https://github.com/reschcloud/filmlog" \
-      org.opencontainers.image.licenses="GPL-3.0-or-later"
+      org.opencontainers.image.source="https://github.com/reschcloud/filmlog-v2" \
+      org.opencontainers.image.licenses="EUPL-1.2"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
