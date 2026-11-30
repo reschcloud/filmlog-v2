@@ -89,7 +89,8 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
 
 - Vor jedem Release-Tag deutsche, von Hand geschriebene Release Notes unter
   `docs/releases/vX.Y.Z.md` im Release-Commit ablegen. Darin die Änderungen aus Nutzersicht,
-  gegebenenfalls Update-Hinweise und bekannte Einschränkungen nennen.
+  **immer einen Abschnitt „Update“ mit den Befehlen** (`./setup.sh update` bzw.
+  `docker compose pull --policy always && docker compose up -d`) und bekannte Einschränkungen nennen.
 - GitHub Actions verwendet diese Datei als Beschreibung des GitHub-Releases; die Datei muss vor
   dem Taggen vorliegen. Die vier Versionsstellen stehen in ADR-0018.
 
