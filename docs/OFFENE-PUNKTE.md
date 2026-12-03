@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2026-11-30 (v2.10.0, ADR-0028 bis ADR-0035).
+Stand: 2026-12-03 (v2.10.1, ADR-0028 bis ADR-0035).
 Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
 
 ## Am echten iPhone prüfen
