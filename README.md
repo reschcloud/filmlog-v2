@@ -8,6 +8,12 @@ und normalisiert, Vorschläge (Objektiv pro Kamera, Kapazität, Motive, Orte in 
 offen → abgeschlossen → entwickelt → gescannt → archiviert, Volltextsuche, erweiterte Statistik mit Karte,
 Offline-Warteschlange, YAML-Import aus v1, JSON-Export und SQLite-Backup.
 
+<p align="center">
+  <img src="docs/screenshots/start.png" alt="Startseite mit offenen Filmen, letzter Aufnahme und Filmen zum Entwickeln" width="260">
+  <img src="docs/screenshots/statistik.png" alt="Statistik der letzten 30 Tage nach Filmtyp, Kamera und Filmstock" width="260">
+  <img src="docs/screenshots/statistik-karte.png" alt="Statistik über alle Aufnahmen mit Karte der Aufnahmeorte" width="260">
+</p>
+
 ## Schnellstart
 
 Voraussetzungen: Docker mit `git`; das Compose-Plugin ist empfohlen, aber optional (das Setup-Skript
