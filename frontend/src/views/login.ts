@@ -7,9 +7,8 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
   el.innerHTML = `
     <h1 class="view-title">Anmelden</h1>
     <form id="loginForm" class="card" autocomplete="on">
-      <label>Benutzername
-        <input type="text" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required>
-      </label>
+      <!-- Nur für Passwortmanager, damit sie den Eintrag zuordnen können; der Server ignoriert den Namen. -->
+      <input type="text" name="username" autocomplete="username" value="filmlog" hidden aria-hidden="true" tabindex="-1">
       <label>Passwort
         <input type="password" name="password" autocomplete="current-password" required>
       </label>
@@ -24,12 +23,11 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
-    const username = String(fd.get("username") ?? "").trim();
     const password = String(fd.get("password") ?? "");
     const remember = form.elements.namedItem("remember") as HTMLInputElement;
     await withBusy(submit, async () => {
       try {
-        await login(username, password, remember.checked);
+        await login(password, remember.checked);
         onSuccess();
       } catch (err) {
         showError(form, errMsg(err));
@@ -37,5 +35,5 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
     });
   };
   // Auf Touch nicht automatisch fokussieren: Die Tastatur würde den Anmelden-Button verdecken.
-  if (window.matchMedia?.("(pointer: fine)").matches) qs<HTMLInputElement>(form, "input[name=username]").focus();
+  if (window.matchMedia?.("(pointer: fine)").matches) qs<HTMLInputElement>(form, "input[name=password]").focus();
 }

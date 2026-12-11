@@ -26,7 +26,7 @@ cd filmlog-v2
 ./setup.sh install
 ```
 
-Das Skript legt `.env` an (und fragt nach dem Admin-Zugang), zieht das fertige Image und startet den
+Das Skript legt `.env` an (und fragt nach dem Passwort), zieht das fertige Image und startet den
 Container. Manuell geht es genauso mit `cp .env.example .env`, `docker compose pull` und
 `docker compose up -d`.
 
@@ -58,6 +58,7 @@ Die Daten liegen in `./data/filmlog.db` (SQLite, WAL-Modus). Datenbank-Migration
 | `./setup.sh install` | Erstinstallation: `.env` anlegen, Image ziehen, Container starten |
 | `./setup.sh update` | Sicherheitskopie, `git pull`, neues Image, Neustart, Healthcheck |
 | `./setup.sh status` | Container, Health und laufende Version |
+| `./setup.sh password` | Passwort in `.env` neu setzen und Container neu starten (beendet alle Sitzungen) |
 
 Optionen: `--build` (lokal bauen), `--no-git` (beim Update kein `git pull`), `--dry-run` (nur anzeigen,
 nichts ausführen). Das Skript nutzt `docker compose`, wenn vorhanden, sonst reines `docker`.
@@ -181,7 +182,7 @@ passende Objektive je Kamera aus der Historie abgeleitet. Ein erneuter Import ü
 ## Verwaltung
 
 ```bash
-docker compose exec filmlog filmlog set-user admin          # Benutzer/Passwort setzen (beendet alle Sitzungen)
+./setup.sh password                     # Passwort in .env ändern und neu starten
 docker compose exec filmlog filmlog backup /data/backup.sqlite
 docker compose logs -f filmlog
 ```
@@ -192,7 +193,7 @@ Backup geht auch in der App (Einstellungen → Backup) oder einfach durch Kopier
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `FILMLOG_ADMIN_USER` / `FILMLOG_ADMIN_PASSWORD` | – | Erster Benutzer, nur wenn noch keiner existiert |
+| `FILMLOG_ADMIN_PASSWORD` | – | Anmeldepasswort (kein Benutzername), mind. 8 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
 | `FILMLOG_SECURE_COOKIES` | `true` | Session-Cookie nur über HTTPS |
 | `FILMLOG_SESSION_DAYS` | `90` | Dauer „Angemeldet bleiben“ |
 | `FILMLOG_SESSION_HOURS_SHORT` | `12` | Dauer ohne „Angemeldet bleiben“ |
@@ -220,7 +221,7 @@ docs/OFFENE-PUNKTE.md  offene Prüfungen und Vorschläge
 ```bash
 # Backend
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_USER=admin FILMLOG_ADMIN_PASSWORD=geheim1234 \
+FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 \
   FILMLOG_SECURE_COOKIES=false uvicorn filmlog.main:app --reload
 pytest && ruff check filmlog tests
 

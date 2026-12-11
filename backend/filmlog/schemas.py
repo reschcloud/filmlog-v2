@@ -17,14 +17,9 @@ class _In(BaseModel):
 
 
 class LoginIn(_In):
-    username: str = Field(min_length=1, max_length=100)
+    # Single-User: Es zählt nur das Passwort. Ein mitgesendeter "username" wird ignoriert (extra="ignore").
     password: str = Field(min_length=1, max_length=500)
     remember: bool = True
-
-
-class PasswordIn(_In):
-    current: str
-    new: str = Field(min_length=8, max_length=500)
 
 
 class TokenIn(_In):

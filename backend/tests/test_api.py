@@ -1,4 +1,6 @@
-from tests.conftest import PASSWORD, USER
+import pytest
+
+from tests.conftest import PASSWORD
 
 
 def _roll(client, basics, **extra):
@@ -24,18 +26,29 @@ def test_requires_login(anon):
 
 
 def test_login_logout(anon):
-    assert anon.post("/auth/login", json={"username": USER, "password": "falsch"}).status_code == 401
-    assert anon.post("/auth/login", json={"username": USER, "password": PASSWORD}).status_code == 200
-    assert anon.get("/auth/me").json() == {"username": USER}
+    assert anon.post("/auth/login", json={"password": "falsch"}).status_code == 401
+    assert anon.post("/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert anon.get("/auth/me").json() == {"ok": True}
     anon.post("/auth/logout", headers={"X-Filmlog": "1"})
     assert anon.get("/auth/me").status_code == 401
 
 
 def test_rate_limit(anon):
     for _ in range(5):
-        anon.post("/auth/login", json={"username": USER, "password": "falsch"})
-    r = anon.post("/auth/login", json={"username": USER, "password": PASSWORD})
+        anon.post("/auth/login", json={"password": "falsch"})
+    r = anon.post("/auth/login", json={"password": PASSWORD})
     assert r.status_code == 429
+
+
+def test_login_ignores_username(anon):
+    # Alte Clients senden noch einen Benutzernamen; er spielt keine Rolle mehr.
+    assert anon.post("/auth/login", json={"username": "egal", "password": PASSWORD}).status_code == 200
+
+
+def test_rate_limit_not_bypassed_by_username(anon):
+    for i in range(5):
+        anon.post("/auth/login", json={"username": f"u{i}", "password": "falsch"})
+    assert anon.post("/auth/login", json={"password": PASSWORD}).status_code == 429
 
 
 def test_csrf_header_required(client):
@@ -44,11 +57,10 @@ def test_csrf_header_required(client):
     assert r.status_code == 403
 
 
-def test_password_change(client):
-    r = client.post("/auth/password", json={"current": "falsch", "new": "neuespasswort"})
-    assert r.status_code == 400
-    assert client.post("/auth/password", json={"current": PASSWORD, "new": "neuespasswort"}).json() == {"ok": True}
-    assert client.get("/auth/me").status_code == 200
+def test_password_change_endpoint_gone(client):
+    r = client.post("/auth/password", json={"current": PASSWORD, "new": "neuespasswort"})
+    assert r.status_code == 410
+    assert "FILMLOG_ADMIN_PASSWORD" in r.json()["error"]
 
 
 def test_api_token(client, basics):
@@ -318,3 +330,12 @@ def test_spa_fallback(client, app, tmp_path):
     assert client.get("/api/v2/nope").status_code == 404
     assert client.get("/../../etc/passwd").status_code in (404, 200)
     assert "root:" not in client.get("/..%2F..%2Fetc%2Fpasswd").text
+
+
+def test_cli_set_password_only_hints(app):
+    from filmlog import cli
+
+    for argv in (["set-password"], ["set-user", "admin"]):
+        with pytest.raises(SystemExit) as exc:
+            cli.main(argv)
+        assert "FILMLOG_ADMIN_PASSWORD" in str(exc.value.code)

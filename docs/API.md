@@ -15,10 +15,10 @@ Basis: alle JSON-Endpunkte unter `/api/v2`, Auth unter `/auth`. Zeitstempel ISO-
 
 | Methode | Pfad | Body | Antwort |
 |---|---|---|---|
-| GET | `/auth/me` | – | `{"username": "max"}` oder 401 |
-| POST | `/auth/login` | `{"username","password","remember": true}` | `{"username"}` + Cookie; 401 bei falschen Daten, 429 bei zu vielen Versuchen |
+| GET | `/auth/me` | – | `{"ok": true}` oder 401 |
+| POST | `/auth/login` | `{"password","remember": true}` | `{"ok": true}` + Cookie; 401 bei falschem Passwort, 429 bei zu vielen Versuchen, 503 wenn in der `.env` kein brauchbares Passwort steht. Ein mitgesendetes `username` wird ignoriert (Single-User, ADR-0036). |
 | POST | `/auth/logout` | – | `{"ok": true}` |
-| POST | `/auth/password` | `{"current","new"}` | `{"ok": true}` (neues Passwort min. 8 Zeichen) |
+| POST | `/auth/password` | – | entfernt: immer `410` mit Hinweis; das Passwort kommt aus `FILMLOG_ADMIN_PASSWORD` (ADR-0036) |
 
 ### API-Tokens (für den EXIF-Client)
 | GET | `/api/v2/tokens` | – | `[{"id","name","created_at","last_used_at"}]` |

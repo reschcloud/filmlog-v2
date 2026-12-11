@@ -1,27 +1,10 @@
 """Kommandozeile: `filmlog <befehl>` (im Container: `docker compose exec filmlog filmlog <befehl>`)."""
 
 import argparse
-import getpass
 import json
 import os
 import sys
 from pathlib import Path
-
-from sqlalchemy import select
-
-
-def _password(args) -> str:
-    if args.password_env:
-        pw = os.environ.get(args.password_env, "")
-    elif not sys.stdin.isatty():
-        pw = sys.stdin.readline().rstrip("\n")
-    else:
-        pw = getpass.getpass("Passwort: ")
-        if pw != getpass.getpass("Passwort wiederholen: "):
-            sys.exit("Passwörter stimmen nicht überein.")
-    if len(pw) < 8:
-        sys.exit("Passwort muss mindestens 8 Zeichen haben.")
-    return pw
 
 
 def cmd_migrate(_args) -> None:
@@ -31,27 +14,10 @@ def cmd_migrate(_args) -> None:
     print("Datenbank ist auf dem neuesten Stand.")
 
 
-def cmd_set_user(args) -> None:
-    from .auth import hash_password
-    from .db import session_factory
-    from .migrate import upgrade
-    from .models import SessionToken, User
-
-    upgrade()
-    with session_factory()() as db:
-        users = list(db.scalars(select(User)))
-        pw_hash = hash_password(_password(args))
-        if users:
-            user = users[0]
-            user.username = args.username
-            user.password_hash = pw_hash
-            db.query(SessionToken).delete()
-            action = "aktualisiert (alle Sitzungen beendet)"
-        else:
-            db.add(User(username=args.username, password_hash=pw_hash))
-            action = "angelegt"
-        db.commit()
-    print(f"Benutzer „{args.username}“ {action}.")
+def cmd_set_password(_args) -> None:
+    # Entfernt (ADR-0036): Ein hier gesetztes Passwort würde beim nächsten Start überschrieben.
+    sys.exit("Das Passwort steht in der .env (FILMLOG_ADMIN_PASSWORD). Dort ändern und den Container neu starten,\n"
+             "z. B. mit ./setup.sh password.")
 
 
 def cmd_import_v1(args) -> None:
@@ -98,10 +64,10 @@ def main(argv: list[str] | None = None) -> None:
 
     sub.add_parser("migrate", help="Datenbank-Migrationen ausführen").set_defaults(func=cmd_migrate)
 
-    u = sub.add_parser("set-user", help="Benutzer anlegen bzw. Name/Passwort setzen (Single-User)")
-    u.add_argument("username")
-    u.add_argument("--password-env", help="Passwort aus dieser Umgebungsvariable lesen")
-    u.set_defaults(func=cmd_set_user)
+    # Nur noch ein Hinweis für alte Aufrufe; das Passwort kommt aus der .env.
+    u = sub.add_parser("set-password", aliases=["set-user"], help="entfernt – Passwort steht in der .env")
+    u.add_argument("args", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
+    u.set_defaults(func=cmd_set_password)
 
     i = sub.add_parser("import-v1", help="Daten aus Filmlog v1 (YAML) importieren")
     i.add_argument("db", help="Pfad zu db.yaml")

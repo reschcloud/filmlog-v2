@@ -24,10 +24,10 @@ def _startup(run_migrations: bool) -> None:
         from .migrate import upgrade
 
         upgrade()
-    from .auth import ensure_admin
+    from .auth import sync_password
 
     with session_factory()() as db:
-        ensure_admin(db)
+        sync_password(db)
 
 
 def create_app(run_migrations: bool = True) -> FastAPI:

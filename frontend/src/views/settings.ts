@@ -1,5 +1,5 @@
 import { api, errMsg } from "../api";
-import { logout, session } from "../lib/auth";
+import { logout } from "../lib/auth";
 import { cacheClear } from "../lib/cache";
 import { formatDateTime } from "../lib/dates";
 import { qs, qsa, setErrorState, toast, withBusy } from "../lib/dom";
@@ -63,14 +63,6 @@ export function renderSettings(ctx: ViewContext): void {
       </div>
     </div>
 
-    <p class="dashboard-label">Passwort ändern</p>
-    <form class="card" id="pwForm" autocomplete="off">
-      <label>Aktuelles Passwort<input type="password" name="current" autocomplete="current-password" required></label>
-      <label><span>Neues Passwort <span class="field-optional">(mind. 8 Zeichen)</span></span><input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
-      <label>Neues Passwort wiederholen<input type="password" name="repeat" autocomplete="new-password" minlength="8" required></label>
-      <button type="submit" class="btn-primary">Passwort ändern</button>
-    </form>
-
     <p class="dashboard-label">API-Tokens (EXIF-Client)</p>
     <div class="card" id="tokenCard">
       <div id="tokenList"><p class="empty-state">Wird geladen …</p></div>
@@ -99,7 +91,8 @@ export function renderSettings(ctx: ViewContext): void {
 
     <p class="dashboard-label">Konto</p>
     <div class="card">
-      <p class="field-note">Angemeldet als <strong>${escapeHtml(session.username ?? "–")}</strong></p>
+      <p class="field-note">Das Passwort steht in der <code>.env</code> auf dem Server (<code>FILMLOG_ADMIN_PASSWORD</code>)
+        und gilt nach einem Neustart des Containers, z. B. mit <code>./setup.sh password</code>.</p>
       <p class="field-note">Version ${__APP_VERSION__}</p>
       <button type="button" class="status-btn status-btn-back" id="logoutBtn">Abmelden</button>
     </div>`;
@@ -137,26 +130,6 @@ export function renderSettings(ctx: ViewContext): void {
       }
       location.hash = "start";
       location.reload();
-    });
-  };
-
-  // ---- Passwort ----
-  const pwForm = qs<HTMLFormElement>(el, "#pwForm");
-  pwForm.onsubmit = async (ev) => {
-    ev.preventDefault();
-    const fd = new FormData(pwForm);
-    const current = String(fd.get("current") ?? "");
-    const next = String(fd.get("new") ?? "");
-    if (next.length < 8) return toast("Das neue Passwort muss mindestens 8 Zeichen lang sein.", "error");
-    if (next !== String(fd.get("repeat") ?? "")) return toast("Die neuen Passwörter stimmen nicht überein.", "error");
-    await withBusy(qs<HTMLButtonElement>(pwForm, "[type=submit]"), async () => {
-      try {
-        await api.post("/auth/password", { current, new: next });
-        pwForm.reset();
-        toast("Passwort geändert.", "ok");
-      } catch (e) {
-        toast(errMsg(e), "error");
-      }
     });
   };
 

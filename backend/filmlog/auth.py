@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import secrets
 import threading
 import time
@@ -15,12 +16,14 @@ from .config import get_settings
 from .db import get_db
 from .models import ApiToken, SessionToken, User, now
 
+log = logging.getLogger("filmlog")
+
 COOKIE_NAME = "filmlog_session"
 CSRF_HEADER = "x-filmlog"
 API_TOKEN_PREFIX = "flt_"
 
 _hasher = PasswordHasher()
-# Dummy-Hash, damit unbekannte Benutzernamen gleich lange brauchen wie falsche Passwoerter.
+# Dummy-Hash, damit ein Login ohne angelegten Benutzer gleich lange braucht wie ein falsches Passwort.
 _DUMMY_HASH = _hasher.hash("filmlog-dummy-password")
 
 
@@ -39,8 +42,12 @@ def _sha256(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def authenticate(db: Session, username: str, password: str) -> User | None:
-    user = db.scalar(select(User).where(User.username == username))
+def get_single_user(db: Session) -> User | None:
+    return db.scalar(select(User).order_by(User.id).limit(1))
+
+
+def authenticate(db: Session, password: str) -> User | None:
+    user = get_single_user(db)
     if user is None:
         verify_password(_DUMMY_HASH, password)
         return None
@@ -77,15 +84,46 @@ def create_api_token(db: Session, user: User, name: str) -> tuple[ApiToken, str]
     return row, token
 
 
-def ensure_admin(db: Session) -> None:
-    """Legt beim ersten Start den Benutzer aus FILMLOG_ADMIN_USER/_PASSWORD an (nur wenn noch keiner existiert)."""
-    settings = get_settings()
-    if not settings.admin_user or not settings.admin_password:
+EXAMPLE_PASSWORD = "bitte-aendern"
+MIN_PASSWORD_LENGTH = 8
+
+
+def password_problem() -> str | None:
+    """Warum mit dem konfigurierten Passwort keine Anmeldung möglich ist, oder None."""
+    pw = get_settings().admin_password
+    if not pw:
+        return "Kein Passwort konfiguriert: FILMLOG_ADMIN_PASSWORD in der .env setzen und den Container neu starten."
+    if pw == EXAMPLE_PASSWORD:
+        return ("FILMLOG_ADMIN_PASSWORD steht noch auf dem Beispielwert: in der .env ändern "
+                "und den Container neu starten.")
+    if len(pw) < MIN_PASSWORD_LENGTH:
+        return (f"FILMLOG_ADMIN_PASSWORD ist zu kurz (mindestens {MIN_PASSWORD_LENGTH} Zeichen): "
+                "in der .env ändern und den Container neu starten.")
+    return None
+
+
+def sync_password(db: Session) -> None:
+    """Übernimmt beim Start FILMLOG_ADMIN_PASSWORD als einziges gültiges Passwort (ADR-0036).
+
+    Hat sich das Passwort geändert, werden alle Browser-Sitzungen beendet; API-Tokens bleiben.
+    Ist kein brauchbares Passwort gesetzt, bleibt die Datenbank unverändert und der Login gesperrt.
+    """
+    problem = password_problem()
+    if problem:
+        log.error(problem)
         return
-    if db.scalar(select(User).limit(1)) is not None:
+    pw = get_settings().admin_password
+    user = get_single_user(db)
+    if user is None:
+        db.add(User(password_hash=hash_password(pw)))
+        db.commit()
         return
-    db.add(User(username=settings.admin_user, password_hash=hash_password(settings.admin_password)))
+    if verify_password(user.password_hash, pw):
+        return
+    user.password_hash = hash_password(pw)
+    db.execute(delete(SessionToken).where(SessionToken.user_id == user.id))
     db.commit()
+    log.info("Passwort aus FILMLOG_ADMIN_PASSWORD übernommen; alle Sitzungen beendet.")
 
 
 class LoginRateLimiter:

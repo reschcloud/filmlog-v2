@@ -135,5 +135,5 @@ def test_cli_import(tmp_path, app, capsys):
     main(["import-v1", str(tmp_path / "db.yaml")])
     assert '"rolls": 2' in capsys.readouterr().out
     with TestClient(app) as c:
-        c.post("/auth/login", json={"username": "admin", "password": "geheim1234"})
+        c.post("/auth/login", json={"password": "geheim1234"})
         assert len(c.get("/api/v2/rolls").json()) == 2

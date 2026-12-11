@@ -1,12 +1,15 @@
 # Offene Punkte
 
-Stand: 2026-12-03 (v2.10.1, ADR-0028 bis ADR-0035).
+Stand: 2026-12-11 (v2.11.0, ADR-0028 bis ADR-0036).
 Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
 
 ## Am echten iPhone prüfen
 
 Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen.
 
+- [ ] **Login nur mit Passwort (ADR-0036):** Schlägt der iOS-Schlüsselbund (bzw. ein Passwortmanager)
+      das Passwort auf der neuen Login-Seite mit dem versteckten Namensfeld vor und bietet nach einer
+      Änderung an, den Eintrag zu aktualisieren?
 - [ ] **i-Punkt in der Display-Schrift:** In großen Überschriften („Filme“, „Einstellungen“, „Objektive“)
       erschien der Punkt über dem „i“ im Test als kleiner Ring. Vermutlich ein Darstellungsfehler der
       Linux-Schriftausgabe (überlappende Konturen der Variable Font `TMT-LimkinVF`). Falls er auf iOS

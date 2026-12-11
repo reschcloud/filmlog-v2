@@ -20,7 +20,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0001](0001-offener-film-oeffnet-aufnahme.md) | Ein Tap auf einen offenen Film öffnet direkt die Aufnahme; Details sind eine Sekundäraktion. | Accepted (Filmliste: 0032) |
 | [0002](0002-systemarchitektur.md) | FastAPI + SQLAlchemy 2 + SQLite/WAL und Vanilla TypeScript + Vite in einem Container. | Accepted |
 | [0003](0003-single-container-sqlite.md) | Eine Instanz, eine SQLite-Datei im Volume, Backup als Datei/`VACUUM INTO`. | Accepted |
-| [0004](0004-auth-single-user.md) | Single-User-Auth: Argon2, Session-Cookie, Bearer-Tokens, CSRF-Header. | Accepted |
+| [0004](0004-auth-single-user.md) | Single-User-Auth: Argon2, Session-Cookie, Bearer-Tokens, CSRF-Header. | Accepted (Benutzername und Passwortquelle ersetzt durch ADR-0036) |
 | [0005](0005-api-und-sprache.md) | Deutscher Vertrag nach außen, englische JSON-Felder, `docs/API.md` + `types.ts` als Quelle. | Accepted |
 | [0006](0006-messwerte-normalisierung.md) | Belichtungszeit/Blende als Label plus numerischer Wert, serverseitig normalisiert. | Accepted |
 | [0007](0007-datenintegritaet.md) | Filmnummern nie wiederverwenden, Migrationen nur vorwärts, Positionen in `services.py` pflegen. | Accepted |
@@ -52,6 +52,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
 | [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010) |
 | [0035](0035-lizenz-eupl-1.2.md) | Projektlizenz EUPL-1.2; Drittlizenztexte und Lizenzseite werden mit der App ausgeliefert. | Accepted |
+| [0036](0036-login-nur-passwort.md) | Login nur mit Passwort, kein Benutzername; Passwort gilt bei jedem Start aus der `.env`. | Accepted (ersetzt teilweise ADR-0004) |
 
 ## Vorlage
 

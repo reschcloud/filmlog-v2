@@ -41,7 +41,7 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
 - `tests/conftest.py` setzt ENV-Variablen, leert `get_settings()`-Cache und die globalen Engine-Variablen in
   `filmlog.db`; `TestClient(app)` läuft als Kontextmanager, damit der Lifespan (Migrationen + Admin) läuft.
   Neue Fixtures müssen dieses Muster einhalten, sonst leaken Zustand und ENV zwischen Tests.
-- Login: `admin` / `geheim1234`. Nach dem Login `X-Filmlog: 1` setzen, sonst 403 (CSRF).
+- Login: Passwort `geheim1234` (kein Benutzername). Nach dem Login `X-Filmlog: 1` setzen, sonst 403 (CSRF).
 - Migrationen laufen automatisch beim App-Start; Tests brauchen keine separaten Migrationsschritte.
 
 ## Datenbank / Migrationen
@@ -50,6 +50,8 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
   anpassen, dann Migration erzeugen:
   `python -c "from filmlog.migrate import alembic_config as a; from alembic import command; command.revision(a(), message='x', autogenerate=True)"`
 - Migrationen laufen nur vorwärts; `rolls.number` wird nie wiederverwendet (`meta.next_roll_number`).
+- Migrationen laufen mit `PRAGMA foreign_keys=OFF` (siehe `migrations/env.py`), damit Batch-Neuaufbauten keine
+  abhängigen Zeilen per CASCADE löschen; danach prüft `foreign_key_check`. Diese Logik nicht entfernen.
 - Der FTS5-Index `frames_fts` samt Triggern steht in `migrations/versions/0001_initial.py` – dort ändern,
   nicht in `models.py` (die `FTS_DDL`-Konstante dort ist ungenutzt).
 - `rolls.frame_count`/`last_frame_at` sind denormalisiert und werden in `services.refresh_roll_stats` gepflegt;
@@ -58,8 +60,10 @@ Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv a
 
 ## Auth / API
 
-- Single-User: ein Datensatz in `users`. Beim Start wird er nur angelegt, wenn noch keiner existiert
-  (`FILMLOG_ADMIN_USER`/`_PASSWORD`).
+- Single-User ohne Benutzernamen (ADR-0036): Login nur mit Passwort; ein Datensatz in `users` (ohne Namensspalte).
+  **`FILMLOG_ADMIN_PASSWORD` ist die einzige Quelle** und wird bei jedem Start übernommen (`auth.sync_password`;
+  bei Änderung enden alle Sitzungen, Tokens bleiben). Fehlt es, ist es zu kurz oder `bitte-aendern`, startet die
+  App, aber der Login antwortet 503. Kein Passwortwechsel per UI/CLI; dafür `./setup.sh password`.
 - Zwei Auth-Wege: Session-Cookie `filmlog_session` oder `Authorization: Bearer flt_…` (API-Token).
   **CSRF:** Bei Cookie-Auth brauchen alle Nicht-GET-Requests den Header `X-Filmlog: 1`; Bearer ist ausgenommen.
 - Fehler immer als `{"error": "deutsche Meldung"}`; Validierungsfehler fängt ein Handler in `main.py` (422).

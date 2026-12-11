@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import auth
 from ..config import get_settings
 from ..db import get_db
-from ..models import ApiToken, SessionToken, User
-from ..schemas import LoginIn, PasswordIn, TokenIn
+from ..models import ApiToken, User
+from ..schemas import LoginIn, TokenIn
 from ..services import iso
 
 router = APIRouter()
@@ -17,19 +17,22 @@ def _client_ip(request: Request) -> str:
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(auth.require_user)):
-    return {"username": user.username}
+def me(_user: User = Depends(auth.require_user)):
+    return {"ok": True}
 
 
 @router.post("/auth/login")
 def login(data: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    key = f"{_client_ip(request)}|{data.username.lower()}"
+    problem = auth.password_problem()
+    if problem:
+        raise HTTPException(503, problem)
+    key = _client_ip(request)
     if auth.rate_limiter.blocked(key):
         raise HTTPException(429, "Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.")
-    user = auth.authenticate(db, data.username, data.password)
+    user = auth.authenticate(db, data.password)
     if user is None:
         auth.rate_limiter.fail(key)
-        raise HTTPException(401, "Benutzername oder Passwort falsch.")
+        raise HTTPException(401, "Passwort falsch.")
     auth.rate_limiter.reset(key)
     token, expires = auth.create_session(db, user, data.remember, request.headers.get("user-agent"))
     settings = get_settings()
@@ -37,7 +40,7 @@ def login(data: LoginIn, request: Request, response: Response, db: Session = Dep
         auth.COOKIE_NAME, token, httponly=True, secure=settings.secure_cookies, samesite="lax", path="/",
         max_age=int((expires - auth.now()).total_seconds()) if data.remember else None,
     )
-    return {"username": user.username}
+    return {"ok": True}
 
 
 @router.post("/auth/logout")
@@ -50,17 +53,10 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/password")
-def change_password(data: PasswordIn, request: Request, db: Session = Depends(get_db),
-                    user: User = Depends(auth.require_user)):
-    if not auth.verify_password(user.password_hash, data.current):
-        raise HTTPException(400, "Aktuelles Passwort ist falsch.")
-    user.password_hash = auth.hash_password(data.new)
-    # Alle anderen Sitzungen beenden
-    current = request.cookies.get(auth.COOKIE_NAME)
-    keep = auth._sha256(current) if current else ""
-    db.execute(delete(SessionToken).where(SessionToken.user_id == user.id, SessionToken.token_hash != keep))
-    db.commit()
-    return {"ok": True}
+def change_password(_user: User = Depends(auth.require_user)):
+    # Entfernt (ADR-0036); bleibt nur, damit ältere PWA-Versionen eine verständliche Meldung zeigen.
+    raise HTTPException(410, "Das Passwort wird in der .env festgelegt (FILMLOG_ADMIN_PASSWORD) "
+                             "und gilt nach einem Neustart des Containers.")
 
 
 @router.get("/api/v2/tokens")

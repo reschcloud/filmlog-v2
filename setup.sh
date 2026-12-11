@@ -4,6 +4,7 @@
 #   ./setup.sh install [--build] [--dry-run]
 #   ./setup.sh update  [--build] [--no-git] [--dry-run]
 #   ./setup.sh status
+#   ./setup.sh password
 #
 # Voraussetzungen: Docker; mit Compose-Plugin oder als reines Docker.
 # Die Daten liegen in ./data und bleiben bei Updates erhalten.
@@ -56,10 +57,13 @@ Aufruf:
   ./setup.sh install [--build] [--dry-run]
   ./setup.sh update  [--build] [--no-git] [--dry-run]
   ./setup.sh status
+  ./setup.sh password
 
   install   .env anlegen, Image ziehen, Container starten
   update    Sicherheitskopie, git pull, neues Image, Neustart
   status    Container, Health und Version anzeigen
+  password  Passwort in .env neu setzen und Container neu starten
+            (beendet alle Browser-Sitzungen, API-Tokens bleiben gültig)
 
 Optionen:
   --build   lokal bauen statt das fertige Image zu ziehen
@@ -74,7 +78,7 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    install|update|status) COMMAND="$1" ;;
+    install|update|status|password) COMMAND="$1" ;;
     --build) BUILD=1 ;;
     --no-git) DO_GIT=0 ;;
     --dry-run) DRY_RUN=1 ;;
@@ -131,14 +135,9 @@ replace_env() {
 }
 
 prompt_admin() {
-  local current admin pw pw2
-  current="$(grep '^FILMLOG_ADMIN_USER=' "$ENV_FILE" | cut -d= -f2- || true)"
-  current="${current:-admin}"
-  read -r -p "Admin-Benutzername [$current]: " admin
-  admin="${admin:-$current}"
-  [[ "$admin" =~ ^[A-Za-z0-9._-]+$ ]] || die "Benutzername: nur Buchstaben, Ziffern, Punkt, Unterstrich oder Minus."
+  local pw pw2
   while :; do
-    read -r -s -p "Admin-Passwort (mind. 8 Zeichen, nur Buchstaben/Ziffern/._-): " pw
+    read -r -s -p "Passwort (mind. 8 Zeichen, nur Buchstaben/Ziffern/._-): " pw
     printf '\n'
     if [ "${#pw}" -ge 8 ] && [[ "$pw" =~ ^[A-Za-z0-9._-]+$ ]]; then break; fi
     warn "Bitte mindestens 8 Zeichen aus Buchstaben, Ziffern, Punkt, Unterstrich oder Minus."
@@ -146,22 +145,39 @@ prompt_admin() {
   read -r -s -p "Passwort wiederholen: " pw2
   printf '\n'
   [ "$pw" = "$pw2" ] || die "Die Passwörter stimmen nicht überein."
-  replace_env "FILMLOG_ADMIN_USER" "$admin"
+  # Vor ADR-0036 gab es einen Benutzernamen; die alte Zeile wird nicht mehr gebraucht.
+  if grep -q '^FILMLOG_ADMIN_USER=' "$ENV_FILE"; then
+    local tmp
+    tmp="$(mktemp)"
+    grep -v '^FILMLOG_ADMIN_USER=' "$ENV_FILE" > "$tmp" || true
+    mv "$tmp" "$ENV_FILE"
+  fi
   replace_env "FILMLOG_ADMIN_PASSWORD" "$pw"
-  msg "Zugangsdaten in .env gespeichert."
+  msg "Passwort in .env gespeichert."
+}
+
+# Das Passwort in .env gilt bei jedem Start (ADR-0036). Fehlt es, steht es auf dem Beispielwert
+# oder ist es zu kurz, startet Filmlog zwar, sperrt aber die Anmeldung.
+password_ok() {
+  local pw
+  pw="$(grep '^FILMLOG_ADMIN_PASSWORD=' "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true)"
+  [ "${#pw}" -ge 8 ] && [ "$pw" != "bitte-aendern" ]
+}
+
+check_password() {
+  password_ok && return 0
+  warn "FILMLOG_ADMIN_PASSWORD in .env fehlt, ist zu kurz oder steht auf dem Beispielwert – die Anmeldung ist gesperrt."
+  if [ -t 0 ] && [ "$DRY_RUN" != 1 ]; then
+    prompt_admin
+  else
+    warn "Bitte mit ./setup.sh password ein Passwort setzen."
+  fi
 }
 
 ensure_env() {
   if [ -f "$ENV_FILE" ]; then
     chmod 600 "$ENV_FILE" 2>/dev/null || true
-    if grep -q '^FILMLOG_ADMIN_PASSWORD=bitte-aendern$' "$ENV_FILE"; then
-      warn "FILMLOG_ADMIN_PASSWORD steht in .env noch auf dem Beispielwert."
-      # Nur bei einer frischen Installation fragen: Bei vorhandener DB ist der Benutzer
-      # bereits angelegt, die .env wird dann nicht mehr ausgewertet.
-      if [ "$COMMAND" = "install" ] && [ -t 0 ] && [ "$DRY_RUN" != 1 ] && [ ! -f "$DATA_DIR/filmlog.db" ]; then
-        prompt_admin
-      fi
-    fi
+    check_password
     return 0
   fi
 
@@ -184,6 +200,7 @@ ensure_env() {
 
   if [ ! -t 0 ]; then
     warn "Kein Terminal: FILMLOG_ADMIN_PASSWORD in .env steht noch auf dem Beispielwert."
+    warn "Bitte mit ./setup.sh password ein Passwort setzen."
     return 0
   fi
   prompt_admin
@@ -390,6 +407,7 @@ cmd_update() {
   [ -f "$ENV_FILE" ] || die "Keine .env gefunden – bitte zuerst ./setup.sh install."
   [ -f "$COMPOSE_FILE" ] || die "$COMPOSE_FILE fehlt – bitte im Filmlog-Verzeichnis ausführen."
   chmod 600 "$ENV_FILE" 2>/dev/null || true
+  check_password
 
   backup_data
   update_checkout
@@ -401,6 +419,27 @@ cmd_update() {
   msg ""
   msg "Update abgeschlossen. Filmlog läuft auf http://127.0.0.1:${PORT}"
   [ -n "$BACKUP_PATH" ] && msg "Sicherheitskopie: $BACKUP_PATH"
+}
+
+cmd_password() {
+  need_docker
+  [ -f "$ENV_FILE" ] || die "Keine .env gefunden – bitte zuerst ./setup.sh install."
+  [ "$DRY_RUN" != 1 ] || die "password unterstützt --dry-run nicht."
+  [ -t 0 ] || die "password braucht ein Terminal für die Eingabe."
+  chmod 600 "$ENV_FILE" 2>/dev/null || true
+  prompt_admin
+  if ! container_exists; then
+    msg "Kein Container vorhanden – das Passwort gilt beim nächsten Start."
+    return 0
+  fi
+  step "Container mit neuem Passwort starten"
+  if [ "$COMPOSE_MODE" = "compose" ]; then
+    run "${COMPOSE[@]}" up -d --force-recreate
+  else
+    start_container
+  fi
+  wait_healthy
+  msg "Neues Passwort gilt. Alle Browser-Sitzungen wurden beendet, API-Tokens bleiben gültig."
 }
 
 cmd_status() {
@@ -429,4 +468,5 @@ case "$COMMAND" in
   install) cmd_install ;;
   update) cmd_update ;;
   status) cmd_status ;;
+  password) cmd_password ;;
 esac

@@ -4,13 +4,12 @@ from fastapi.testclient import TestClient
 from filmlog import db as dbmod
 from filmlog.config import get_settings
 
-USER, PASSWORD = "admin", "geheim1234"
+PASSWORD = "geheim1234"
 
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("FILMLOG_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("FILMLOG_ADMIN_USER", USER)
     monkeypatch.setenv("FILMLOG_ADMIN_PASSWORD", PASSWORD)
     monkeypatch.setenv("FILMLOG_SECURE_COOKIES", "false")
     monkeypatch.setenv("FILMLOG_STATIC_DIR", str(tmp_path / "dist"))
@@ -35,7 +34,7 @@ def anon(app):
 
 @pytest.fixture
 def client(anon):
-    r = anon.post("/auth/login", json={"username": USER, "password": PASSWORD})
+    r = anon.post("/auth/login", json={"password": PASSWORD})
     assert r.status_code == 200, r.text
     anon.headers["X-Filmlog"] = "1"
     return anon

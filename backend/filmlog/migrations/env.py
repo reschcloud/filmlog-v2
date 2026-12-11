@@ -17,9 +17,17 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = make_engine(config.get_main_option("sqlalchemy.url"))
     with engine.connect() as connection:
+        # Batch-Migrationen bauen Tabellen per DROP/RENAME neu auf. Mit aktiven Fremdschlüsseln würde
+        # SQLite dabei abhängige Zeilen per ON DELETE CASCADE löschen. Das PRAGMA wirkt nur außerhalb
+        # einer Transaktion, daher vor begin_transaction().
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
         context.configure(connection=connection, target_metadata=target_metadata, render_as_batch=True)
         with context.begin_transaction():
             context.run_migrations()
+        problems = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+        if problems:
+            raise RuntimeError(f"Migration hat Fremdschlüssel verletzt: {problems[:5]}")
     engine.dispose()
 
 
