@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 import sqlite3
 
 from filmlog.config import get_settings

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg, isOfflineError } from "../api";
 import { isOffline } from "../lib/connection";
 import { cachedFrameSuggestion, getCatalog, getDashboard, getFrameSuggestion } from "../lib/data";
@@ -11,6 +14,7 @@ import { enqueue, flushQueue, queueCount, queuedFramesByRoll, removeQueued } fro
 import { filmWithTypeHtml, locationHtml, pinIconHtml } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, CreateFramePayload, Dashboard, Frame, FrameSuggestion, PlaceSuggestion } from "../types";
+import { icon } from "../lib/icons";
 
 const ALL_LENSES = "__all__";
 const DRAFT_KEY = "filmlog:draft:newFrame";
@@ -172,9 +176,9 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
         <div class="save-bar-inner">
           <div class="save-bar-main">
             <div class="anzahl-stepper">
-              <button type="button" class="anzahl-btn" id="countMinus" aria-label="Weniger">−</button>
+              <button type="button" class="anzahl-btn" id="countMinus" aria-label="Weniger" title="Weniger">${icon("minus")}</button>
               <input type="number" name="count" id="countInput" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Anzahl Aufnahmen">
-              <button type="button" class="anzahl-btn" id="countPlus" aria-label="Mehr">+</button>
+              <button type="button" class="anzahl-btn" id="countPlus" aria-label="Mehr" title="Mehr">${icon("plus")}</button>
             </div>
             <span class="save-pos" id="posNote" aria-live="polite"></span>
           </div>

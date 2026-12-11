@@ -1,11 +1,5 @@
 # CLAUDE.md
 
-Die verbindlichen Projektanweisungen stehen in **[AGENTS.md](AGENTS.md)**. Bitte vollständig lesen und
-befolgen; bei Widersprüchen gilt `AGENTS.md`.
+All project instructions are in [AGENTS.md](AGENTS.md). This file adds nothing of its own.
 
 @AGENTS.md
-
-## Orientierung
-
-- Architekturentscheidungen: [`docs/adr/`](docs/adr/README.md)
-- API-Vertrag: [`docs/API.md`](docs/API.md)

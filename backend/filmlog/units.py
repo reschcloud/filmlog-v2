@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 """Parser und Normalisierer fuer fotografische Werte.
 
 Alle Funktionen sind rein (ohne DB) und werden von API, Importer und Tests genutzt.

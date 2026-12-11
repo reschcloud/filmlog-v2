@@ -1,4 +1,7 @@
-"""Kommandozeile: `filmlog <befehl>` (im Container: `docker compose exec filmlog filmlog <befehl>`)."""
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
+"""Kommandozeile: `filmlog <befehl>` (im Container: `docker compose exec app filmlog <befehl>`)."""
 
 import argparse
 import json
@@ -16,8 +19,8 @@ def cmd_migrate(_args) -> None:
 
 def cmd_set_password(_args) -> None:
     # Entfernt (ADR-0036): Ein hier gesetztes Passwort würde beim nächsten Start überschrieben.
-    sys.exit("Das Passwort steht in der .env (FILMLOG_ADMIN_PASSWORD). Dort ändern und den Container neu starten,\n"
-             "z. B. mit ./setup.sh password.")
+    sys.exit("Das Passwort steht in der .env (FILMLOG_ADMIN_PASSWORD). Dort ändern und den Container neu starten:\n"
+             "docker compose up -d")
 
 
 def cmd_import_v1(args) -> None:

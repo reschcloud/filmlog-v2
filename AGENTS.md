@@ -1,126 +1,201 @@
 # AGENTS.md
 
-Filmlog v2: Webapp zum Dokumentieren analoger Filme. Ein FastAPI-Backend liefert eine
-Vanilla-TS-PWA aus; alles läuft in einem Container mit SQLite (kein DB-Server).
-Projektsprache ist **Deutsch** (UI, Fehlermeldungen, Docs, Commits); JSON-Feldnamen der API sind englisch.
+Instructions for coding agents working on Filmlog. This file is the single source of
+truth; `CLAUDE.md` only points here. Keep it current: when a command, an invariant or a
+convention changes, change it here in the same commit.
 
-## Aufbau
+Follows the reschcloud project standard 1.0
+(<https://github.com/reschcloud/project-template/blob/main/STANDARD.md>), with the
+deviations in [ADR-0042](docs/adr/0042-reschcloud-standard.md).
 
-- `backend/filmlog/` – FastAPI-App. Einstieg `main.py::create_app` (Router, SPA-Fallback, Cache-Header).
-  `models.py` (SQLAlchemy 2), `services.py` (Serialisierung, Nummernvergabe, Frames einfügen/löschen),
-  `units.py` (Parser/Normalisierung für Belichtungszeit, Blende, ISO, Presets), `importer.py` (v1-YAML),
-  `auth.py`, `cli.py`, `routers/*`.
-- `frontend/` – Vite + TypeScript, Hashes als Router (`#film/42/5`), eine Datei pro Ansicht in `src/views/`.
-  Wird im Docker-Build gebaut und vom Backend ausgeliefert.
-- `client/` – eigenständiger ExifTool-Client (nutzt `/api/v2` mit Bearer-Token).
-- `docs/API.md` – verbindlicher API-Vertrag. Bei API-Änderungen **immer** dort und in
-  `frontend/src/types.ts` nachziehen.
+## Overview
 
-## Befehle
+Filmlog documents analog film photography: rolls, frames with exposure data, cameras, lenses
+and film stocks, used in the field as a phone PWA. Self-hosted, one user, one operator.
 
-```bash
-# Backend (aus backend/)
+Stack: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, SQLite (WAL, no database server);
+Vanilla TypeScript + Vite PWA served by the backend; one Docker container. Image
+`ghcr.io/reschcloud/filmlog-v2`.
+
+## Commands
+
+```sh
+# setup (backend/)
 pip install -e '.[dev]'
-pytest                                  # alle Tests (~70, laufen gegen tmp-SQLite)
-pytest tests/test_api.py -k roll        # einzelner Test(-block)
-ruff check filmlog tests                # Lint, Zeilenlänge 120
+
+# verify: run all of these before finishing a change
+(cd backend && pytest && ruff check filmlog tests)      # tests against a tmp SQLite; ruff line length 120
+(cd frontend && npm run build)                          # tsc --noEmit && vite build (type check)
+reuse lint                                              # licensing
+shellcheck -s sh -S warning $(git ls-files '*.sh')      # shell scripts
+
+# run locally
+FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 FILMLOG_SECURE_COOKIES=false \
+  FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload       # backend/, port 8000
+(cd frontend && npm run dev)                                        # Vite dev server, proxies to :8000
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build    # container from the checkout
+                                                                    # (.env needs FILMLOG_VERSION=dev)
+
+# single test block
+(cd backend && pytest tests/test_api.py -k roll)
+
+# new migration after a model change (backend/)
+python -c "from filmlog.migrate import alembic_config as a; from alembic import command; command.revision(a(), message='x', autogenerate=True)"
+
+# release (see "Release")
+./scripts/release.sh X.Y.Z
+
+# GitHub settings: Dependabot alerts and security updates, secret scanning and push
+# protection must be on (--check to verify)
+./scripts/github-settings.sh
 ```
 
-```bash
-# Frontend (aus frontend/) – build prüft auch die Typen
-npm run build        # tsc --noEmit && vite build
-npm run dev          # Dev-Server, Proxy auf localhost:8000
-```
+Node is often not installed on the development machine; build in a container instead:
+`docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD":/app -w /app node:26-alpine sh -c "npm install && npm run build"`
+(in `frontend/`). Python likewise in `python:3.12-slim` (venv outside the repository).
 
-Node ist auf diesem Rechner oft nicht installiert; dann per Docker bauen:
-`docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD":/app -w /app node:26-alpine sh -c "npm install && npm run build"`.
-Python-Abhängigkeiten ggf. ebenso in einem `python:3.12-slim`-Container (venv außerhalb des Repos).
+## Architecture
+
+- `backend/filmlog/` – FastAPI app. Entry `main.py::create_app` (routers, SPA fallback, cache
+  headers; lifespan runs migrations, `auth.sync_password` and starts the update check).
+  `models.py` (SQLAlchemy 2), `services.py` (serialization, roll numbers, inserting/deleting
+  frames), `units.py` (parsers/normalization for shutter speed, aperture, ISO, presets),
+  `importer.py` (v1 YAML), `auth.py`, `cli.py`, `updatecheck.py` (ADR-0039), `tiles.py`
+  (map tile proxy, ADR-0041), `routers/*`.
+- `frontend/` – Vite + TypeScript, hash routes (`#film/42/5`), one file per view in
+  `src/views/`. Built in the Docker build and served by the backend.
+- `client/` – standalone ExifTool client (uses `/api/v2` with a bearer token).
+- `docs/API.md` – the binding API contract (ADR-0005). On every API change update it **and**
+  `frontend/src/types.ts`.
+- Operation: `compose.yaml` (service `app`), `.env.example`, `setup.sh` (template script of the
+  standard plus Filmlog hooks and `uninstall`, ADR-0038), `docker-entrypoint.sh`.
+
+## Invariants and pitfalls
+
+Database and migrations:
+
+- SQLite with WAL under `FILMLOG_DATA_DIR` (default `/data`, file `filmlog.db`). Change the model,
+  then generate a migration (command above). Migrations run automatically at startup and only
+  forward; `rolls.number` is never reused (`meta.next_roll_number`).
+- Migrations run with `PRAGMA foreign_keys=OFF` (`migrations/env.py`) so that batch rebuilds do not
+  delete dependent rows through `ON DELETE CASCADE`; `foreign_key_check` runs afterwards. Keep it.
+- The FTS5 index `frames_fts` and its triggers live in `migrations/versions/0001_initial.py`; change
+  them there, not in `models.py` (its `FTS_DDL` constant is unused).
+- `rolls.frame_count`/`last_frame_at` are denormalized and maintained in
+  `services.refresh_roll_stats`; call it after every frame change. Frame positions are shifted in
+  `services.py` (no UNIQUE constraint: SQLite cannot defer constraint checks).
+
+Auth and API:
+
+- Single user without a user name (ADR-0036): sign-in with the password only; one row in `users`.
+  **`FILMLOG_ADMIN_PASSWORD` is the only source** and is applied on every start
+  (`auth.sync_password`; a change ends all sessions, API tokens stay). Missing, shorter than 8
+  characters or a placeholder (`change-me`, `bitte-aendern`): the app starts, but login answers 503.
+  No password change in the UI or CLI; change `.env`, then `docker compose up -d`.
+- Two ways to authenticate: session cookie `filmlog_session` or `Authorization: Bearer flt_…`.
+  **CSRF:** with cookie auth every non-GET request needs the header `X-Filmlog: 1`; bearer is exempt.
+- Errors are always `{"error": "German message"}`; validation errors go through a handler in
+  `main.py` (422).
+- Timestamps are local and naive `YYYY-MM-DDTHH:MM:SS`, dates `YYYY-MM-DD`, times `HH:MM`.
+- Shutter speed and aperture are normalized on the server (`1/125s` → `1/125`, `5,6` → `f/5.6`) and
+  also stored as numbers (`shutter_seconds`, `f_number`); sort by those, never by the label.
+- `FILMLOG_SECURE_COOKIES` defaults to `true`; set it to `false` for plain-HTTP development.
+
+Frontend and PWA:
+
+- Field core process: tapping an open roll always opens capture directly; the detail page is a
+  separate "Details" action (ADR-0001). Do not change this without a new ADR.
+- `index.html`/`sw.js`/manifest are served with `no-cache`, `/assets/*` immutable (`main.py`). Do not
+  override these cache rules in the reverse proxy.
+- The offline queue lives in IndexedDB (`frontend/src/lib/queue.ts`); frames are sent idempotently
+  with `client_id`. Keep that idempotency when changing `POST /rolls/{n}/frames`.
+- Offline decisions go through `frontend/src/lib/connection.ts`: `isOffline()` for safe queue
+  decisions, `isNetworkBlocked()` for hard aborts. Never check `navigator.onLine` directly.
+- Icons are Material Design Icons (ADR-0043), only those listed in
+  `frontend/scripts/mdi_icons.py`; add a name there and run the script (`python3 scripts/mdi_icons.py`
+  in `frontend/`, downloads the pinned `@mdi/svg`). Use `icon()`/`iconElement()` from `src/lib/icons.ts`
+  in markup, the `--mdi-<name>` mask variables in CSS. Actions stay German words (ADR-0024).
+- PWA updates go through `frontend/src/lib/updateWatcher.ts` (no direct reload, ADR-0034). The
+  release hint comes from the server (`GET /api/v2/system`, `frontend/src/lib/updateCheck.ts`).
+- The browser loads nothing from third parties: map tiles come through `/api/v2/tiles/…`
+  (`FILMLOG_MAP_TILES`), the update check runs on the server (`FILMLOG_UPDATE_CHECK`).
+
+Docker and operation:
+
+- Inside the container the app listens on **8000** (uvicorn, healthcheck, `EXPOSE`); compose
+  publishes `${FILMLOG_BIND:-127.0.0.1}:${FILMLOG_PORT:-8001}`. The dev server also uses 8000 on the
+  host; that is fine because the container port is not published as 8000.
+- `docker-entrypoint.sh` starts as root, fixes the owner of `/data` to `PUID:PGID` and drops
+  privileges. Therefore **no** `USER` in the Dockerfile and never create files as root in the data
+  directory. The `filmlog` CLI drops root as well.
+- The image version is pinned as `FILMLOG_VERSION` in `.env`; `setup.sh update` changes it. A git
+  checkout is a development setup; `setup.sh` refuses to update it.
+- Reverse proxy configuration (Apache/Caddy) deliberately does **not** belong in the repository; the
+  README has the standard Caddy example.
+- v1 data: `filmlog import-v1 <db.yaml> [optionen.yaml] [--dry-run]` or upload in the UI. The import
+  is idempotent (skips existing roll numbers) and rolls back with `--dry-run`.
 
 ## Tests
 
-- `tests/conftest.py` setzt ENV-Variablen, leert `get_settings()`-Cache und die globalen Engine-Variablen in
-  `filmlog.db`; `TestClient(app)` läuft als Kontextmanager, damit der Lifespan (Migrationen + Admin) läuft.
-  Neue Fixtures müssen dieses Muster einhalten, sonst leaken Zustand und ENV zwischen Tests.
-- Login: Passwort `geheim1234` (kein Benutzername). Nach dem Login `X-Filmlog: 1` setzen, sonst 403 (CSRF).
-- Migrationen laufen automatisch beim App-Start; Tests brauchen keine separaten Migrationsschritte.
+- `backend/tests/conftest.py` sets the environment (`FILMLOG_UPDATE_CHECK=false`, data in
+  `tmp_path`), clears the `get_settings()` cache, the global engine in `filmlog.db` and the update
+  check state; `TestClient(app)` runs as a context manager so that the lifespan runs. New fixtures
+  must follow this pattern, otherwise state and environment leak between tests.
+- Sign-in in tests: password `geheim1234` (no user name). After sign-in set `X-Filmlog: 1`, otherwise
+  403 (CSRF).
+- Network access is always faked: `test_system.py` replaces `urlopen`/`tiles._fetch`.
+- The frontend has no unit tests; `npm run build` checks the types. UI routes and DOM states are
+  checked by hand on a phone (`docs/backlog.md`, "Am echten iPhone prüfen"), ADR-0018.
 
-## Datenbank / Migrationen
+## Release
 
-- SQLite mit WAL unter `FILMLOG_DATA_DIR` (Standard `/data`, Datei `filmlog.db`). Schemaänderung: Modell
-  anpassen, dann Migration erzeugen:
-  `python -c "from filmlog.migrate import alembic_config as a; from alembic import command; command.revision(a(), message='x', autogenerate=True)"`
-- Migrationen laufen nur vorwärts; `rolls.number` wird nie wiederverwendet (`meta.next_roll_number`).
-- Migrationen laufen mit `PRAGMA foreign_keys=OFF` (siehe `migrations/env.py`), damit Batch-Neuaufbauten keine
-  abhängigen Zeilen per CASCADE löschen; danach prüft `foreign_key_check`. Diese Logik nicht entfernen.
-- Der FTS5-Index `frames_fts` samt Triggern steht in `migrations/versions/0001_initial.py` – dort ändern,
-  nicht in `models.py` (die `FTS_DDL`-Konstante dort ist ungenutzt).
-- `rolls.frame_count`/`last_frame_at` sind denormalisiert und werden in `services.refresh_roll_stats` gepflegt;
-  nach Frame-Änderungen immer aufrufen. Frame-Positionen werden in `services.py` nachgerückt (kein UNIQUE,
-  SQLite kann Constraints nicht verzögert prüfen).
+- Write `docs/release-notes/vX.Y.Z.md` first: German, by hand, from the user's point of view, with
+  the section `## Beim Update beachten` ("Nichts." if there is nothing). Then run
+  `./scripts/release.sh X.Y.Z`: it sets the four version places (`backend/filmlog/__init__.py`,
+  `backend/pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, ADR-0018) and
+  `FALLBACK_VERSION` in `setup.sh`, commits "Release vX.Y.Z", tags and pushes.
+- The tag starts `.github/workflows/release.yml`: checks (same as `ci.yml`), version check of all
+  four places, image `ghcr.io/reschcloud/filmlog-v2` with tags `X.Y.Z`, `X.Y`, `X`, `latest`, and
+  only then the GitHub release with the notes file as its body (the update check and `setup.sh`
+  trust `releases/latest`).
+- Changes to `compose.yaml`, `.env.example` or `setup.sh` that need action from operators go into
+  "Beim Update beachten".
 
-## Auth / API
+## Architecture decisions
 
-- Single-User ohne Benutzernamen (ADR-0036): Login nur mit Passwort; ein Datensatz in `users` (ohne Namensspalte).
-  **`FILMLOG_ADMIN_PASSWORD` ist die einzige Quelle** und wird bei jedem Start übernommen (`auth.sync_password`;
-  bei Änderung enden alle Sitzungen, Tokens bleiben). Fehlt es, ist es zu kurz oder `bitte-aendern`, startet die
-  App, aber der Login antwortet 503. Kein Passwortwechsel per UI/CLI; dafür `./setup.sh password`.
-- Zwei Auth-Wege: Session-Cookie `filmlog_session` oder `Authorization: Bearer flt_…` (API-Token).
-  **CSRF:** Bei Cookie-Auth brauchen alle Nicht-GET-Requests den Header `X-Filmlog: 1`; Bearer ist ausgenommen.
-- Fehler immer als `{"error": "deutsche Meldung"}`; Validierungsfehler fängt ein Handler in `main.py` (422).
-- Zeitstempel lokal naiv `YYYY-MM-DDTHH:MM:SS`, Datum `YYYY-MM-DD`, Uhrzeit `HH:MM`.
-- Belichtungszeit/Blende werden serverseitig normalisiert (`1/125s`→`1/125`, `5,6`→`f/5.6`) und zusätzlich
-  numerisch gespeichert (`shutter_seconds`, `f_number`) – danach wird sortiert, nicht nach dem Label.
-- `FILMLOG_SECURE_COOKIES` ist standardmäßig `true`; für HTTP-Entwicklung auf `false` setzen.
+ADRs live in [`docs/adr/`](docs/adr/README.md), template `docs/adr/template.md`.
 
-## Docker / Betrieb
+- Write an ADR when there were real alternatives or the reason is not obvious from the code (in
+  particular architecture, data model, auth, offline and field-UI decisions). Add it to the index in
+  the same commit.
+- Accepted ADRs are not rewritten. A changed decision gets a new ADR; the old one gets
+  `Status: superseded by NNNN` (or the index notes the partial replacement). 0001–0036 are German,
+  new ADRs English (ADR-0037).
+- Read the ADRs that touch an area before changing it.
+- Open device checks and undecided proposals are in `docs/backlog.md`; delete items when done.
 
-- Container-Port ist **8001** (uvicorn, Healthcheck, EXPOSE); Compose veröffentlicht nur `127.0.0.1:8001`.
-  Der Dev-Server läuft dagegen auf **8000** – dieser Unterschied ist Absicht.
-- `docker-entrypoint.sh` startet als root, korrigiert Besitzer von `/data` auf `PUID:PGID` und gibt Rechte ab.
-  Deshalb **kein** `USER` im Dockerfile und keine Dateien als root im Datenverzeichnis anlegen.
-  `filmlog`-CLI gibt root-Rechte ebenfalls ab.
-- `pull_policy: missing` lässt `docker compose up` ohne Netz starten, hat aber eine Falle: `docker compose pull`
-  überspringt das Laden, wenn der Tag `:2` lokal schon existiert. Updates daher mit
-  `docker compose pull --policy always` (oder `up -d --pull always`). `--build` für lokale Änderungen.
-- `setup.sh install|update` bündelt Erstinstallation und Update (Env, Image, Backup mit 7er-Aufbewahrung,
-  Healthcheck); `status` zeigt Container, Health und Version. Compose ist optional, das Skript fällt auf
-  reines `docker` zurück.
-- Reverse-Proxy-Konfiguration (Apache/Caddy) gehört bewusst **nicht** ins Repo.
-- v1-Daten: `filmlog import-v1 <db.yaml> [optionen.yaml] [--dry-run]` oder Upload in der UI. Der Import ist
-  idempotent (überspringt vorhandene Filmnummern) und rollt bei `--dry-run` zurück.
+## Conventions
 
-## Releases
-
-- Vor jedem Release-Tag deutsche, von Hand geschriebene Release Notes unter
-  `docs/releases/vX.Y.Z.md` im Release-Commit ablegen. Darin die Änderungen aus Nutzersicht,
-  **immer einen Abschnitt „Update“ mit den Befehlen** (`./setup.sh update` bzw.
-  `docker compose pull --policy always && docker compose up -d`) und bekannte Einschränkungen nennen.
-- GitHub Actions verwendet diese Datei als Beschreibung des GitHub-Releases; die Datei muss vor
-  dem Taggen vorliegen. Die vier Versionsstellen stehen in ADR-0018.
-
-## Architekturentscheidungen (ADRs)
-
-- Grundlegende Entscheidungen liegen als nummerierte ADRs in `docs/adr/` (deutsch, Index in
-  `docs/adr/README.md`). Neue Architektur-, Datenmodell-, Auth-, Offline- oder Field-UI-Grundsatzentscheidungen
-  dort ergänzen und im Index verlinken.
-- ADRs werden nicht umgeschrieben; eine geänderte Entscheidung bekommt eine neue Nummer mit
-  `Ersetzt: ADR-XXXX`.
-- **Kernprozess im Feld:** Ein Tap auf einen offenen Film öffnet immer direkt die Aufnahme; die
-  Detailseite ist eine separate „Details“-Aktion (ADR-0001). Diese Regel nicht ohne neue ADR ändern.
-- Offene Prüfungen am Gerät und noch nicht entschiedene Vorschläge stehen in `docs/OFFENE-PUNKTE.md`;
-  erledigte Punkte dort löschen.
-
-## Konventionen
-
-- UI-Texte, Fehlermeldungen und Kommentare auf Deutsch; Code-Identifier meist englisch.
-- Kein Prettier/ESLint/Formatter im Repo: TypeScript strikt über `tsc --noEmit` (im `build`), Python über `ruff`.
-- PWA: `index.html`/`sw.js`/Manifest mit `no-cache`, `/assets/*` immutable (siehe `main.py`). Cache-Regeln
-  nicht im Reverse-Proxy überschreiben.
-- Offline-Queue liegt in IndexedDB (`frontend/src/lib/queue.ts`); Frames werden mit `client_id` idempotent
-  gesendet – beim Ändern von `POST /rolls/{n}/frames` diese Idempotenz erhalten.
-- Offline-Entscheidungen laufen über `frontend/src/lib/connection.ts`: `isOffline()` für sichere
-  Queue-Entscheidungen, `isNetworkBlocked()` für harte Abbrüche. Nicht direkt `navigator.onLine` prüfen.
-- PWA-Updates laufen über `frontend/src/lib/updateWatcher.ts` (kein direkter Reload); der GitHub-
-  Release-Hinweis über `frontend/src/lib/updateCheck.ts` (24-h-Cache, nur online).
-- Projektlizenz ist EUPL-1.2 (`COPYING`); Drittlizenztexte liegen unter `frontend/public/licenses/`,
-  die Übersicht in `THIRD-PARTY-NOTICES.md`. Neue Laufzeitabhängigkeiten dort ergänzen.
+- Language: identifiers English; code comments German (ADR-0042, new modules may be English);
+  commit messages, this file, new ADRs, workflow files and `setup.sh` English; UI, error messages,
+  README, release notes and `.env.example` German. The UI is German only for now (backlog).
+- No Prettier/ESLint/formatter in the repository: TypeScript is strict through `tsc --noEmit` (part
+  of `build`), Python through `ruff`.
+<!-- REUSE-IgnoreStart -->
+- Every new source file starts with
+  `SPDX-FileCopyrightText: 2026 Michael Resch` and
+  `SPDX-License-Identifier: EUPL-1.2`. Documentation (`*.md`), JSON, images, HTML entry pages and
+  files without comment syntax are covered by `REUSE.toml`.
+<!-- REUSE-IgnoreEnd -->
+- New shipped third-party code (bundled library, font, data set) goes into
+  `THIRD_PARTY_NOTICES.md` with version, license and location of the license text; the license
+  text goes to `frontend/public/licenses/` (shown on the license page) and `LICENSES/`, the file
+  into `REUSE.toml`.
+- UI follows the shared design principles with Filmlog's field deviations (ADR-0040); new colors
+  need a value for both themes.
+- The browser loads nothing from third parties; the server fetches only what it needs and sends
+  nothing that identifies the installation.
+- Never commit `.env` or other secrets (API keys, tokens, passwords, private keys,
+  certificates), files from `data/` or `backups/`, or real personal data. Personal data only
+  when explicitly asked to; use made-up example data instead.
+- Do not change behavior described in an accepted ADR without writing a new ADR.

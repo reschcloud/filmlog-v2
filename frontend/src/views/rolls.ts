@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg } from "../api";
 import { formatDate } from "../lib/dates";
 import { qs, setErrorState, setLoading, toast } from "../lib/dom";
@@ -7,6 +10,7 @@ import { NEXT, PREV, STATUS_DATE_LABEL } from "../lib/rollStatus";
 import { expiryPillHtml, filmWithTypeHtml, STATUS_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Roll, RollStatus } from "../types";
+import { icon } from "../lib/icons";
 
 let showArchived = false;
 
@@ -27,7 +31,7 @@ function rowHtml(r: Roll): string {
         ${statusDate ? `<div class="download-row-meta">${STATUS_DATE_LABEL[r.status]}: ${formatDate(statusDate)}</div>` : ""}
       </div>
       <div class="roll-actions">
-        ${prev ? `<button type="button" class="status-btn status-btn-back" data-act="prev" data-roll="${r.number}">↩ ${escapeHtml(prev.label)}</button>` : ""}
+        ${prev ? `<button type="button" class="status-btn status-btn-back" data-act="prev" data-roll="${r.number}"><span class="icon-label">${icon("undo-variant")}${escapeHtml(prev.label)}</span></button>` : ""}
         ${next ? `<button type="button" class="status-btn${r.status === "offen" ? " status-btn-quiet" : ""}" data-act="next" data-roll="${r.number}">${escapeHtml(next.label)}</button>` : ""}
       </div>
     </div>`;

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 export type Theme = "auto" | "dark" | "light";
 export type ResolvedTheme = "dark" | "light";
 

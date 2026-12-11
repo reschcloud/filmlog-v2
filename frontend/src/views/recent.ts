@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg } from "../api";
 import { optionsHtml, qs, setErrorState, setLoading, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";

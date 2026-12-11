@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,6 +23,10 @@ class Settings(BaseSettings):
     secure_cookies: bool = True
     session_days: int = 90
     session_hours_short: int = 12
+
+    # Täglicher Update-Check auf dem Server (ADR-0039) und Kartenkacheln über den Server (ADR-0041).
+    update_check: bool = True
+    map_tiles: bool = True
 
     login_max_attempts: int = 5
     login_window_seconds: int = 300

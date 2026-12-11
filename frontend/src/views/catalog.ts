@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg } from "../api";
 import { reloadCatalog } from "../lib/data";
 import { clearDraft, loadDraft, saveDraft } from "../lib/draft";

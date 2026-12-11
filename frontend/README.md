@@ -36,6 +36,6 @@ Mit lokalem Node: `npm install`, `npm run dev`, `npm run build`.
 
 ## Lizenz
 
-Teil von Filmlog, lizenziert unter der EUPL-1.2 (siehe `../COPYING`). Die Lizenztexte der
+Teil von Filmlog, lizenziert unter der EUPL-1.2 (siehe `../LICENSE`). Die Lizenztexte der
 mitgelieferten Schriftarten und Bibliotheken liegen unter `public/licenses/` und sind in der App
 unter `/licenses.html` erreichbar.

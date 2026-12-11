@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { errMsg } from "../api";
 import { login } from "../lib/auth";
 import { qs, showError, withBusy } from "../lib/dom";

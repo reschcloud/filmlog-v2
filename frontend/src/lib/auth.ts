@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, ApiError, NetworkError } from "../api";
 import { cacheClear } from "./cache";
 import { isNetworkBlocked } from "./connection";

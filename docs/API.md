@@ -155,6 +155,21 @@ Bei Belichtungszeit/Blende genügt `{"label":"125"}`.
  "shutter_speeds":11,"apertures":8,"skipped_rolls":0,"warnings":["…"]}
 ```
 
+## System
+
+| Methode | Pfad | Antwort |
+|---|---|---|
+| GET | `/api/v2/system` | `{"version","map_tiles": true, "update": UpdateStatus}` |
+| POST | `/api/v2/system/update-check` | fragt GitHub sofort (auch bei `FILMLOG_UPDATE_CHECK=false`) → `UpdateStatus` |
+| GET | `/api/v2/tiles/{z}/{x}/{y}.png` | OpenStreetMap-Kachel über den Server-Cache (ADR-0041); 404 bei `FILMLOG_MAP_TILES=false` oder ungültiger Kachel, 502 wenn OSM nicht erreichbar und nichts im Cache |
+
+```jsonc
+// UpdateStatus – der Server fragt höchstens einmal pro 24 h (ADR-0039)
+{"current":"2.12.0","auto_check":true,"checked_at":"2026-12-11T09:00:00",
+ "available":{"version":"2.13.0","url":"https://github.com/…/releases/tag/v2.13.0","command":"./setup.sh update"}}
+// "available": null, wenn nichts Neueres bekannt ist; "checked_at": null vor dem ersten Check
+```
+
 ## Sonstiges
 
 | GET | `/healthz` | `{"ok":true}` (ohne Auth) |

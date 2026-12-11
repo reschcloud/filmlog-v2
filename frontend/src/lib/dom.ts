@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { errMsg } from "../api";
 import { escapeHtml } from "./escape";
+import { iconElement } from "./icons";
 
 export function qs<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
   const el = root.querySelector<T>(selector);
@@ -87,7 +91,7 @@ export function toast(
   close.className = "toast-close";
   close.setAttribute("aria-label", "Schließen");
   close.title = "Schließen";
-  close.textContent = "×";
+  close.append(iconElement("close"));
   close.addEventListener("click", () => dismiss());
   el.appendChild(close);
 

@@ -1,0 +1,29 @@
+## Neu in Filmlog X.Y.Z
+
+{{EIN_SATZ_AUS_NUTZERSICHT}}
+
+## Neu
+
+- {{WAS_JETZT_GEHT}}
+
+## Geändert
+
+- {{WAS_SICH_ANDERS_VERHÄLT}}
+
+## Behoben
+
+- {{WAS_KAPUTT_WAR}}
+
+## Beim Update beachten
+
+Nichts.
+
+<!--
+Pflichtabschnitt; setup.sh zeigt ihn vor einem Update an (Überschrift genau so lassen). „Nichts.“ oder
+auflisten, was Betreiber wissen oder tun müssen, zum Beispiel:
+- Neue Einstellung `FILMLOG_FOO` in `.env.example`; setup.sh ergänzt sie mit dem Standardwert.
+- `compose.yaml` geändert: setup.sh ersetzt die Datei; eigene Änderungen gehören in `compose.override.yaml`.
+- Der erste Start migriert die Datenbank und dauert etwas länger.
+Update-Befehl: ./setup.sh update (ohne Skript: FILMLOG_VERSION in .env setzen, dann
+docker compose pull && docker compose up -d).
+-->

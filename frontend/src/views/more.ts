@@ -1,9 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { errMsg } from "../api";
 import { qs, withBusy, toast } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { discardFailed, flushQueue, listFailed, retryFailed } from "../lib/queue";
 import { dismissUpdate, getAvailableUpdate } from "../lib/updateCheck";
 import type { ViewContext } from "../lib/view";
+import { icon } from "../lib/icons";
 
 async function showUpdateHint(ctx: ViewContext, host: HTMLElement): Promise<void> {
   const info = await getAvailableUpdate();
@@ -12,9 +16,9 @@ async function showUpdateHint(ctx: ViewContext, host: HTMLElement): Promise<void
     <div class="update-hint">
       <div class="update-hint-body">
         <div class="update-hint-title">Filmlog ${escapeHtml(info.version)} ist verfügbar</div>
-        <div class="update-hint-text">Du nutzt ${escapeHtml(__APP_VERSION__)}. <a href="${escapeHtml(info.url)}" target="_blank" rel="noopener noreferrer">Release ansehen</a></div>
+        <div class="update-hint-text">Du nutzt ${escapeHtml(__APP_VERSION__)}. Update auf dem Server: <code>${escapeHtml(info.command)}</code> · <a href="${escapeHtml(info.url)}" target="_blank" rel="noopener noreferrer">Release Notes</a></div>
       </div>
-      <button type="button" class="update-hint-close" aria-label="Update-Hinweis ausblenden" title="Ausblenden">×</button>
+      <button type="button" class="update-hint-close" aria-label="Update-Hinweis ausblenden" title="Ausblenden">${icon("close")}</button>
     </div>`;
   host.querySelector<HTMLButtonElement>(".update-hint-close")?.addEventListener("click", () => {
     dismissUpdate(info.version);

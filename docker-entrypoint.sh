@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 # Startet als root, korrigiert die Rechte von /data (z. B. wenn Docker ./data als root angelegt hat)
 # und fuehrt die App dann als unprivilegierter Benutzer PUID:PGID aus.
 set -e

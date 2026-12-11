@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,6 +31,10 @@ def _startup(run_migrations: bool) -> None:
 
     with session_factory()() as db:
         sync_password(db)
+
+    from . import updatecheck
+
+    updatecheck.start(__version__, lambda: get_settings().update_check)
 
 
 def create_app(run_migrations: bool = True) -> FastAPI:

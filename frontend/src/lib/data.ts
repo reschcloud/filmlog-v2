@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { fetchCached, cacheGet, cacheSet, type Cached } from "./cache";
 import { api } from "../api";
 import type { Catalog, Dashboard, FrameSuggestion } from "../types";

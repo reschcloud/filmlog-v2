@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Michael Resch
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 /* ==========================================================================
    Designexperiment „Rams × Tesla“ – Branch design/rams-tesla
    Wird nach style.css geladen und nur mit <html class="theme"> aktiv.
@@ -532,15 +537,11 @@
   border-color: var(--amber);
 }
 .theme .archiv-toggle input:checked::after {
-  content: "✓";
+  content: "";
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
+  background: var(--ink);
+  -webkit-mask: var(--mdi-check) center / 18px no-repeat; mask: var(--mdi-check) center / 18px no-repeat;
 }
 .theme .card.filter-sticky label { font-size: var(--small); }
 @media (hover: hover) { .theme .eintrag-link:hover { background: #2a221b; } }
@@ -655,8 +656,6 @@
   border-radius: 12px;
 }
 .theme .cat-section summary { color: var(--amber); font-size: var(--large); text-transform: none; letter-spacing: 0; }
-.theme .cat-section summary::before { content: "›"; margin-right: 6px; display: inline-block; }
-.theme .cat-section[open] summary::before { content: "›"; transform: rotate(90deg); }
 .theme .cat-row { background: var(--bg-soft); color: var(--paper); border-radius: 10px; cursor: pointer; }
 .theme .cat-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .theme .cat-form-extra { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -718,15 +717,11 @@
 }
 .theme .check-label input[type="checkbox"]:checked::after,
 .theme .blitz-toggle input[type="checkbox"]:checked::after {
-  content: "✓";
+  content: "";
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
+  background: var(--ink);
+  -webkit-mask: var(--mdi-check) center / 18px no-repeat; mask: var(--mdi-check) center / 18px no-repeat;
 }
 
 /* ---- Toasts ---- */
@@ -761,8 +756,7 @@
   font-size: var(--medium);
   color: var(--ink-soft);
 }
-.theme .frame-details summary::before { content: "›"; margin-right: 6px; color: var(--amber-dim); display: inline-block; }
-.theme .frame-details[open] summary::before { content: "›"; transform: rotate(90deg); }
+.theme .frame-details summary::before { color: var(--amber-dim); }
 .theme .chip {
   font-size: var(--medium);
   background: var(--paper-dim);

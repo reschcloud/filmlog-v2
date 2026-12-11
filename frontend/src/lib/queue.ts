@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, ApiError, isOfflineError } from "../api";
 import type { CreateFramePayload, Frame } from "../types";
 import { isNetworkBlocked, markUnreachable } from "./connection";

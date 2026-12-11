@@ -1,6 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import type { Frame, FilmType, Roll, RollStatus } from "../types";
 import { escapeHtml } from "./escape";
 import { formatDate } from "./dates";
+import { icon } from "./icons";
 
 export const TYPE_LABELS: Record<FilmType, string> = {
   sw: "S/W",
@@ -82,7 +86,7 @@ export function isCoordinateText(text: string | null | undefined): boolean {
 
 /** Kleiner Standort-Pin statt roher Koordinaten. */
 export function pinIconHtml(label = "Standort gefunden"): string {
-  return `<span class="pin-icon" role="img" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg></span>`;
+  return `<span class="pin-icon" title="${escapeHtml(label)}">${icon("map-marker-outline", label)}</span>`;
 }
 
 /** Ortsname, sonst Pin, wenn eine Position/Koordinate vorhanden ist. */

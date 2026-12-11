@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
+import "./icons-mdi.css";
 import "./style.css";
 import "./theme.css";
 import { registerSW } from "virtual:pwa-register";

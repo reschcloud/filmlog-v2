@@ -1,7 +1,20 @@
-# Daten und Geheimnisse
-data/
+# Secrets and local configuration – never commit (AGENTS.md, "Conventions").
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 client/filmlog-exif-writer.config.json
+
+# Runtime data and backups – may contain personal data.
+data/
+backups/
+devdata/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # Python
 __pycache__/
@@ -11,15 +24,11 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
-devdata/
 
-# Node / Frontend-Build
+# Node / frontend build
 node_modules/
 frontend/dist/
 frontend/.vite/
 
-# Sonstiges
+# Other
 .DS_Store
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm

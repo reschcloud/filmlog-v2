@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Filmlog – production setup. setup.sh replaces this file on every update:
+# put local changes into compose.override.yaml (merged automatically, never touched).
+# The version comes from .env: FILMLOG_VERSION=X.Y.Z (set by setup.sh).
+name: filmlog-v2
+
+services:
+  app:
+    image: ghcr.io/reschcloud/filmlog-v2:${FILMLOG_VERSION:?set FILMLOG_VERSION in .env}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # 127.0.0.1: only a reverse proxy on this host can reach the app (Filmlog has no TLS of its own).
+      # Port 8001 on the host keeps existing reverse proxy configurations working.
+      - "${FILMLOG_BIND:-127.0.0.1}:${FILMLOG_PORT:-8001}:8000"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      # /healthz answers 200 when the app is ready (database reachable, migrations done).
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s   # migrations after an update may take a while

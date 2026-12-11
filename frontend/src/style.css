@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Michael Resch
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 :root {
   /* --bg: #17130f; */
   --bg: #52402d;
@@ -207,8 +212,29 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.more-item::after { content: "›"; font-size: 22px; color: var(--red-dim); }
+.more-item::after {
+  content: ""; width: 22px; height: 22px; background: var(--red-dim);
+  -webkit-mask: var(--mdi-chevron-right) center / contain no-repeat; mask: var(--mdi-chevron-right) center / contain no-repeat;
+}
 @media (hover: hover) { .more-item:hover { background: var(--paper-dim); } }
+
+/* Material Design Icons (ADR-0043): inline SVG in Textgröße und -farbe. */
+.mdi { width: 1.2em; height: 1.2em; fill: currentColor; flex-shrink: 0; vertical-align: -0.25em; }
+.icon-label { display: inline-flex; align-items: center; gap: 0.3em; }
+.update-hint-close .mdi, .toast-close .mdi { width: 22px; height: 22px; }
+.anzahl-btn .mdi { width: 24px; height: 24px; vertical-align: middle; }
+.status-btn .mdi { width: 1.4em; height: 1.4em; margin: -2px 0; }
+
+/* Aufklapp-Pfeil (MDI chevron-right), geöffnet um 90° gedreht. Farbe kommt aus `color`. */
+.frame-details summary::before, .stats-more summary::before, .cat-section summary::before {
+  content: ""; display: inline-block; flex-shrink: 0;
+  width: 1.15em; height: 1.15em; margin-right: 0.25em; vertical-align: -0.2em;
+  background: currentColor;
+  -webkit-mask: var(--mdi-chevron-right) center / contain no-repeat; mask: var(--mdi-chevron-right) center / contain no-repeat;
+}
+.frame-details[open] > summary::before, .stats-more[open] > summary::before, .cat-section[open] > summary::before {
+  transform: rotate(90deg);
+}
 
 .update-hint {
   display: flex; align-items: flex-start; gap: 10px;
@@ -584,8 +610,7 @@ body {
   white-space: normal;
 }
 .frame-details summary::-webkit-details-marker { display: none; }
-.frame-details summary::before { content: "▸ "; color: var(--red-dim); flex-shrink: 0; }
-.frame-details[open] summary::before { content: "▾ "; }
+.frame-details summary::before { color: var(--red-dim); }
 .frame-details-body { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; }
 
 /* Speicherleiste hängt am Formular (nicht am Viewport, an der Tastatur oder am unteren Rand). */
@@ -909,8 +934,7 @@ button, .anzahl-btn, .add-btn {
   list-style: none;
 }
 .stats-more summary::-webkit-details-marker { display: none; }
-.stats-more summary::before { content: "▸ "; color: var(--amber); }
-.stats-more[open] summary::before { content: "▾ "; }
+.stats-more summary::before { color: var(--amber); }
 .stats-more[open] summary { padding-bottom: 2px; }
 
 .stats-gesamt {
@@ -1190,8 +1214,7 @@ a.letzte-aufnahme { color: inherit; display: block; position: relative; }
   letter-spacing: 0.04em; padding: 14px 16px; cursor: pointer; min-height: 44px; list-style: none;
 }
 .cat-section summary::-webkit-details-marker { display: none; }
-.cat-section summary::before { content: "▸ "; }
-.cat-section[open] summary::before { content: "▾ "; }
+
 .cat-count { font-family: var(--font-mono); font-size: var(--small); color: var(--muted); margin-left: 6px; }
 .cat-body { padding: 0 12px 14px; display: flex; flex-direction: column; gap: 12px; }
 .cat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

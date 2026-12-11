@@ -1,12 +1,7 @@
-# Filmlog v2
+# Filmlog
 
-Webapp zur Dokumentation analoger Filme und ihrer Aufnahmen – mobil im Browser, als PWA installierbar,
-auch offline nutzbar. Läuft als **ein Docker-Container** mit SQLite-Datei (kein eigener DB-Container).
-
-Neu gegenüber v1: schnell auch bei vielen Tausend Aufnahmen, Login, Belichtungszeiten/Blenden sinnvoll sortiert
-und normalisiert, Vorschläge (Objektiv pro Kamera, Kapazität, Motive, Orte in der Nähe), Statusmodell
-offen → abgeschlossen → entwickelt → gescannt → archiviert, Volltextsuche, erweiterte Statistik mit Karte,
-Offline-Warteschlange, YAML-Import aus v1, JSON-Export und SQLite-Backup.
+Webapp zur Dokumentation analoger Filme und ihrer Aufnahmen – mobil im Browser, als PWA installierbar, auch
+offline nutzbar. Läuft als **ein Docker-Container** mit SQLite-Datei (kein eigener Datenbank-Container).
 
 <p align="center">
   <img src="docs/screenshots/start.png" alt="Startseite mit offenen Filmen, letzter Aufnahme und Filmen zum Entwickeln" width="260">
@@ -16,28 +11,104 @@ Offline-Warteschlange, YAML-Import aus v1, JSON-Export und SQLite-Backup.
 
 ## Schnellstart
 
-Voraussetzungen: Docker mit `git`; das Compose-Plugin ist empfohlen, aber optional (das Setup-Skript
-fällt auf reines `docker` zurück). Auf einem Raspberry Pi das 64-Bit-System verwenden
-(das Image gibt es für amd64 und arm64).
+Ein Linux-Server (amd64 oder arm64, z. B. ein Raspberry Pi mit 64-Bit-System) mit Docker und dem Compose-Plugin;
+fehlt Docker, bietet das Skript an, es zu installieren.
 
-```bash
-git clone https://github.com/reschcloud/filmlog-v2.git
-cd filmlog-v2
-./setup.sh install
+```sh
+curl -fsSL https://raw.githubusercontent.com/reschcloud/filmlog-v2/main/setup.sh | sh
 ```
 
-Das Skript legt `.env` an (und fragt nach dem Passwort), zieht das fertige Image und startet den
-Container. Manuell geht es genauso mit `cp .env.example .env`, `docker compose pull` und
+`setup.sh` legt den Ordner `filmlog-v2` an (in einem leeren Ordner installiert es direkt dort), holt das neueste
+Release, legt `.env` an, fragt nach dem Anmeldepasswort (leer lassen = zufällig erzeugen) und ob ein
+HTTPS-Reverse-Proxy davor sitzt, startet die App und zeigt am Ende Adresse und Passwort. Filmlog läuft dann auf
+`http://127.0.0.1:8001` und gehört hinter einen Reverse-Proxy mit TLS ([Beispiel](#reverse-proxy-und-tls)) – GPS
+im Browser und der Service Worker brauchen HTTPS.
+
+**Update** – im Installationsordner: `./setup.sh update` (Einzelheiten: [Update](#update)).
+
+**Deinstallieren** – im Installationsordner: `./setup.sh uninstall`. Stoppt und entfernt die App und fragt einzeln,
+bevor es `data/`, `.env` und `backups/` löscht; danach den Ordner löschen.
+
+Wer Filmlog bisher aus einem Git-Checkout betrieben hat (`git clone` + altes `setup.sh`), zieht einmal um:
+[Umzug einer Git-Installation](#umzug-einer-git-installation).
+
+## Update
+
+Im Installationsordner:
+
+```sh
+./setup.sh update
+```
+
+Filmlog sieht einmal täglich nach, ob es ein neues Release gibt, und zeigt es unter „Mehr“ und in den
+Einstellungen neben der Version. Vor dem Update zeigt `setup.sh`, was zu beachten ist, und legt eine Sicherung an;
+geht etwas schief, führt `./setup.sh rollback` zur vorigen Version samt Daten zurück
+([Befehle](#befehle)).
+
+## Funktionen
+
+- Filme und Aufnahmen erfassen, auch offline (Warteschlange, die beim nächsten Netz sendet); ein Tap auf einen
+  offenen Film öffnet direkt die Aufnahme.
+- Belichtungszeiten und Blenden werden normalisiert und sinnvoll sortiert (`1/125s` → `1/125`, `5,6` → `f/5.6`).
+- Vorschläge: Objektiv pro Kamera, Kapazität, Motive, Orte in der Nähe.
+- Statusmodell offen → abgeschlossen → entwickelt → gescannt → archiviert, mit Hinweisen auf der Startseite.
+- Volltextsuche, Statistik mit Karte der Aufnahmeorte.
+- Import aus Filmlog v1 (YAML), JSON-Export, SQLite-Backup in der App.
+- EXIF-Writer: `client/filmlog_exif_writer.py` schreibt die Aufnahmedaten per ExifTool in gescannte Bilder
+  (siehe [client/README.md](client/README.md)); er meldet sich mit einem API-Token an (Einstellungen →
+  API-Tokens) und ist in der App als ZIP herunterladbar.
+
+Filmlog v2 ist ein Neubau von [Filmlog v1](https://github.com/reschcloud/filmlog) (Flask + YAML-Datei, ohne Login).
+
+## Konfiguration
+
+Alle Einstellungen stehen in `.env`; [`.env.example`](.env.example) erklärt jede. Nach einer Änderung:
 `docker compose up -d`.
 
-Für eigene Änderungen am Code `./setup.sh install --build` verwenden (oder
-`docker compose up -d --build`; baut lokal, auch auf einem Pi; das kann einige Minuten dauern).
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `FILMLOG_VERSION` | setzt `setup.sh` | installiertes Release |
+| `FILMLOG_PORT` | `8001` | veröffentlichter Port |
+| `FILMLOG_BIND` | `127.0.0.1` | veröffentlichte Adresse; `0.0.0.0` macht die App direkt erreichbar (nur im LAN, ohne TLS) |
+| `FILMLOG_ADMIN_PASSWORD` | zufällig | Anmeldepasswort (kein Benutzername), mind. 8 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
+| `FILMLOG_SECURE_COOKIES` | `true` | Session-Cookie nur über HTTPS; nur im LAN ohne HTTPS auf `false` |
+| `FILMLOG_SESSION_DAYS` | `90` | Dauer „Angemeldet bleiben“ |
+| `FILMLOG_SESSION_HOURS_SHORT` | `12` | Dauer ohne „Angemeldet bleiben“ |
+| `FILMLOG_UPDATE_CHECK` | `true` | täglicher Blick auf GitHub nach neuen Releases (sendet keine Daten) |
+| `FILMLOG_MAP_TILES` | `true` | Kartenhintergrund der Statistik: der Server lädt OpenStreetMap-Kacheln und speichert sie zwischen |
+| `FORWARDED_ALLOW_IPS` | private Netze | Proxys, deren `X-Forwarded-For` vertraut wird (Login-Rate-Limit) |
+| `PUID` / `PGID` | aufrufender Benutzer | Benutzer/Gruppe, als die die App läuft; `./data` wird beim Start darauf umgestellt |
+| `TZ` | `Europe/Berlin` | Zeitzone für Zeitstempel |
 
-Meldet der Server `docker: unknown command: docker compose`, fehlt das Compose-Plugin – siehe
-[Ohne Compose-Plugin](#ohne-compose-plugin-nur-docker).
+**Passwort ändern:** `FILMLOG_ADMIN_PASSWORD` in `.env` setzen, dann `docker compose up -d`. In der App lässt es
+sich nicht ändern; die `.env` ist die einzige Quelle.
 
-Die App läuft dann auf `http://127.0.0.1:8001` und gehört hinter einen Reverse-Proxy mit TLS
-(GPS im Browser und der Service Worker brauchen HTTPS). Beispiel **Caddy**:
+## Betrieb
+
+### Befehle
+
+```sh
+./setup.sh status          # Container, Health, installierte und neueste Version
+./setup.sh update [X.Y.Z]  # auf das neueste oder ein bestimmtes Release
+./setup.sh rollback        # vorige Version mit den Daten von vor dem letzten Update
+./setup.sh backup          # Sicherung von data/, .env und compose.yaml nach backups/
+./setup.sh uninstall       # stoppen und entfernen; fragt, bevor Daten gelöscht werden
+./setup.sh help
+# Optionen: --yes (keine Rückfragen, z. B. per Cron), --no-start (nur einrichten)
+```
+
+Ohne Skript:
+
+```sh
+# in .env: FILMLOG_VERSION=X.Y.Z
+docker compose pull && docker compose up -d
+```
+
+Eigene Änderungen am Compose-Setup gehören in `compose.override.yaml`; Updates fassen diese Datei nie an.
+
+### Reverse-Proxy und TLS
+
+Filmlog spricht nur HTTP und gehört hinter einen Reverse-Proxy mit Zertifikat. Beispiel **Caddy**:
 
 ```
 filmlog.example.org {
@@ -47,211 +118,91 @@ filmlog.example.org {
 
 Nur im LAN ohne HTTPS: in `.env` `FILMLOG_SECURE_COOKIES=false` setzen, sonst funktioniert der Login nicht.
 
-Die Daten liegen in `./data/filmlog.db` (SQLite, WAL-Modus). Datenbank-Migrationen laufen beim Start automatisch.
+### Backup und Wiederherstellung
 
-## Setup-Skript
+`./setup.sh backup` schreibt `backups/filmlog-v2-<Zeitstempel>.tar.gz` mit `data/`, `.env` und `compose.yaml`
+(der Container ist dabei kurz gestoppt). Die Sicherung zusätzlich auf ein anderes System kopieren. Vor jedem
+Update legt `setup.sh` eine eigene Sicherung an (`backups/pre-update-…`, die letzten 5 bleiben).
 
-`setup.sh` bündelt Installation und Update:
+In der App gibt es außerdem **Einstellungen → Backup** (SQLite-Datei) und **Export als JSON**.
 
-| Befehl | Zweck |
-|---|---|
-| `./setup.sh install` | Erstinstallation: `.env` anlegen, Image ziehen, Container starten |
-| `./setup.sh update` | Sicherheitskopie, `git pull`, neues Image, Neustart, Healthcheck |
-| `./setup.sh status` | Container, Health und laufende Version |
-| `./setup.sh password` | Passwort in `.env` neu setzen und Container neu starten (beendet alle Sitzungen) |
+Wiederherstellen auf einem neuen Server: installieren, mit `docker compose down` stoppen, das Archiv im
+Installationsordner auspacken, mit `docker compose up -d` starten.
 
-Optionen: `--build` (lokal bauen), `--no-git` (beim Update kein `git pull`), `--dry-run` (nur anzeigen,
-nichts ausführen). Das Skript nutzt `docker compose`, wenn vorhanden, sonst reines `docker`.
+### Umzug einer Git-Installation
 
-Vor einem Update wird die Datenbank gesichert: im laufenden Container über `filmlog backup`, sonst als
-Kopie der SQLite-Dateien unter `data/backup-…`. Von diesen automatischen Kopien bleiben die letzten **7**
-erhalten; ältere entfernt das Skript. Manuell benannte Backups (`backup-2026-11-28.sqlite`) werden nicht
-angetastet. Schlägt der Healthcheck nach dem Neustart fehl, bleibt die Sicherheitskopie erhalten.
+Bis v2.11.0 lief Filmlog aus einem Git-Checkout mit dem Image `ghcr.io/reschcloud/filmlog:2`. Dieses Image
+bekommt keine neuen Versionen mehr. Einmaliger Umzug in einen Installationsordner (Pfade anpassen):
 
-## Aktualisieren
+```sh
+cd /pfad/zum/filmlog-v2-checkout
+docker compose exec filmlog filmlog backup /data/vor-umzug.sqlite   # zusätzliche Sicherung
+docker compose down                                                # alten Container stoppen
 
-Kurzfassung: `./setup.sh update` (Sicherheitskopie, `git pull`, `pull --policy always`, Neustart).
-
-Manuell neue Version holen (Repo und Image). Die Daten in `./data` bleiben unverändert, Schemaänderungen
-werden beim Start automatisch migriert:
-
-```bash
-cd filmlog-v2
-docker compose exec filmlog filmlog backup /data/backup-$(date +%F).sqlite   # Sicherheitskopie
-git pull
-docker compose pull --policy always   # "--policy always" ist nötig, siehe unten
-docker compose up -d
-docker compose ps                     # Status sollte "healthy" sein
-docker compose logs --tail 20         # Start und Migrationen prüfen
+mkdir ~/filmlog && cd ~/filmlog          # neuer, leerer Ordner: das Skript installiert direkt hier
+curl -fsSL https://raw.githubusercontent.com/reschcloud/filmlog-v2/main/setup.sh | sh -s -- --no-start
+cp -a /pfad/zum/filmlog-v2-checkout/data/. data/
+docker compose up -d && ./setup.sh status
 ```
 
-`docker compose pull` allein überspringt das Laden, wenn ein Image mit dem Tag `:2` schon lokal liegt
-(`pull_policy: missing` sorgt dafür, dass ein Neustart ohne Netz funktioniert). Es meldet dann
-„Image is already present locally“ und arbeitet mit dem alten Stand weiter. Deshalb beim Update immer
-`--policy always` – oder in einem Schritt: `docker compose up -d --pull always`.
+Bei `--no-start` fragt das Skript nach dem Passwort: das bisherige eingeben (oder danach in `.env` eintragen).
+Eigene Werte aus der alten `.env` (z. B. `FILMLOG_SECURE_COOKIES`, `FORWARDED_ALLOW_IPS`) von Hand übernehmen.
+Der veröffentlichte Port bleibt `127.0.0.1:8001`, der Reverse-Proxy muss nicht angepasst werden. Läuft alles,
+kann der alte Checkout gelöscht werden.
 
-Welche Version läuft, verrät:
-
-```bash
-docker compose exec filmlog python -c "import filmlog; print(filmlog.__version__)"
-```
-
-Wer lokal baut (eigene Änderungen), nimmt stattdessen:
-
-```bash
-./setup.sh update --build
-```
-
-oder manuell `git pull && docker compose up -d --build`.
-
-**Zurück auf eine ältere Version** (z. B. wenn ein Update Probleme macht):
-
-```bash
-git fetch --tags
-git checkout v2.0.0                   # gewünschter Tag
-docker compose up -d --build           # baut den Stand des Tags lokal
-```
-
-Achtung: Migrationen laufen nur vorwärts. Wenn eine neuere Version das Schema schon geändert hat, passt eine
-ältere Version eventuell nicht mehr dazu – dann die Sicherheitskopie von vor dem Update zurückholen
-(Container stoppen, `./data/filmlog.db*` durch die Kopie ersetzen, Container starten). Deshalb die Kopie
-vor dem Update.
-
-Wer aus einem ausgecheckten Tag baut, sollte danach wieder auf `main` wechseln: `git checkout main`.
-
-## Ohne Compose-Plugin (nur `docker`)
-
-Das Setup-Skript erkennt das automatisch und nutzt reines `docker`. Manuell gibt es zwei Wege.
-
-**A) Plugin nachinstallieren** (empfohlen, dann funktionieren alle Befehle oben):
-
-```bash
-# Docker aus dem offiziellen Docker-Repo (docker-ce):
-sudo apt-get update && sudo apt-get install -y docker-compose-plugin
-
-# Docker aus den Ubuntu-Paketquellen:
-sudo apt install docker-compose-v2
-
-docker compose version        # erwartet: Docker Compose version v2.x
-```
-
-Bei einer Snap-Installation von Docker ist das Nachinstallieren umständlich; dort besser Docker nativ
-installieren oder Weg B nutzen.
-
-**B) Direkt mit `docker`** – dieselben Befehle von Hand, `.env` wird per `--env-file` gelesen (inklusive
-`PUID`/`PGID`):
-
-```bash
-docker pull ghcr.io/reschcloud/filmlog:2
-docker rm -f filmlog 2>/dev/null
-docker run -d --name filmlog --restart unless-stopped \
-  --env-file .env \
-  -p 127.0.0.1:8001:8001 \
-  -v "$PWD/data:/data" \
-  ghcr.io/reschcloud/filmlog:2
-```
-
-Statt der Compose-Befehle dann:
-
-| Compose | nur docker |
-|---|---|
-| `docker compose logs -f filmlog` | `docker logs -f filmlog` |
-| `docker compose ps` | `docker ps --filter name=filmlog` |
-| `docker compose exec filmlog filmlog …` | `docker exec -it filmlog filmlog …` |
-| `docker compose down` | `docker rm -f filmlog` |
-
-Aktualisieren ohne Compose: Backup, `docker pull ghcr.io/reschcloud/filmlog:2`, dann `docker rm -f filmlog`
-und denselben `docker run`-Befehl erneut. Die Ausfallzeit sind nur die Sekunden bis zum Start des neuen
-Containers; `./data` bleibt erhalten.
-
-## Daten aus v1 übernehmen
+### Daten aus v1 übernehmen
 
 Entweder in der App unter **Einstellungen → Import** (`db.yaml` + `optionen.yaml` hochladen, erst Probelauf,
 dann importieren) oder per Kommandozeile:
 
-```bash
+```sh
 cp /pfad/zu/v1/data/*.yaml ./data/
-docker compose exec filmlog filmlog import-v1 /data/db.yaml /data/optionen.yaml --dry-run
-docker compose exec filmlog filmlog import-v1 /data/db.yaml /data/optionen.yaml
+docker compose exec app filmlog import-v1 /data/db.yaml /data/optionen.yaml --dry-run
+docker compose exec app filmlog import-v1 /data/db.yaml /data/optionen.yaml
 ```
 
-Filmnummern bleiben erhalten, die Nummernvergabe setzt bei `next_film_number` fort. Belichtungszeiten und Blenden
-werden normalisiert (`1/125s` → `1/125`, `5,6` → `f/5.6`), ISO/Typ/Format der Filme aus dem Namen erkannt,
-passende Objektive je Kamera aus der Historie abgeleitet. Ein erneuter Import überspringt vorhandene Filme.
+Filmnummern bleiben erhalten, die Nummernvergabe setzt bei `next_film_number` fort. ISO/Typ/Format der Filme werden
+aus dem Namen erkannt, passende Objektive je Kamera aus der Historie abgeleitet. Ein erneuter Import überspringt
+vorhandene Filme.
 
-## Verwaltung
+### Fehlersuche
 
-```bash
-./setup.sh password                     # Passwort in .env ändern und neu starten
-docker compose exec filmlog filmlog backup /data/backup.sqlite
-docker compose logs -f filmlog
+```sh
+docker compose ps
+docker compose logs --tail 100 app
 ```
 
-Backup geht auch in der App (Einstellungen → Backup) oder einfach durch Kopieren von `./data` bei gestopptem Container.
-
-## Konfiguration (`.env`)
-
-| Variable | Standard | Bedeutung |
-|---|---|---|
-| `FILMLOG_ADMIN_PASSWORD` | – | Anmeldepasswort (kein Benutzername), mind. 8 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
-| `FILMLOG_SECURE_COOKIES` | `true` | Session-Cookie nur über HTTPS |
-| `FILMLOG_SESSION_DAYS` | `90` | Dauer „Angemeldet bleiben“ |
-| `FILMLOG_SESSION_HOURS_SHORT` | `12` | Dauer ohne „Angemeldet bleiben“ |
-| `FORWARDED_ALLOW_IPS` | private Netze | Proxys, deren `X-Forwarded-For` vertraut wird (für das Login-Rate-Limit) |
-| `PUID` / `PGID` | `1000` | Benutzer/Gruppe, als die die App läuft; `./data` wird beim Start auf diese Werte umgestellt |
-| `TZ` | `Europe/Berlin` | Zeitzone für Zeitstempel |
-
-## EXIF-Writer
-
-`client/filmlog_exif_writer.py` schreibt die Aufnahmedaten per ExifTool in gescannte Bilder (siehe
-`client/README.md`). Er meldet sich mit einem **API-Token** an (Einstellungen → API-Tokens) und ist in der App
-unter Einstellungen als ZIP herunterladbar.
+Meldet der Login „Kein Passwort konfiguriert“ oder „Beispielwert“, fehlt in `.env` ein gültiges
+`FILMLOG_ADMIN_PASSWORD` (mind. 8 Zeichen) – setzen und `docker compose up -d`.
 
 ## Entwicklung
 
-```
-backend/    FastAPI, SQLAlchemy 2, Alembic, pytest      → backend/filmlog/
-frontend/   Vite + TypeScript, PWA                       → frontend/README.md
-client/     EXIF-Writer
-docs/API.md API-Vertrag
-docs/adr/  Architekturentscheidungen (ADRs)
-docs/OFFENE-PUNKTE.md  offene Prüfungen und Vorschläge
-```
+Anleitungen für die Entwicklung und für Coding-Agents stehen in [AGENTS.md](AGENTS.md), Entscheidungen mit
+Begründung in [docs/adr/](docs/adr/README.md), der API-Vertrag in [docs/API.md](docs/API.md), offene Punkte in
+[docs/backlog.md](docs/backlog.md).
 
-```bash
+```sh
+git clone https://github.com/reschcloud/filmlog-v2.git
+cd filmlog-v2
+
 # Backend
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 \
-  FILMLOG_SECURE_COOKIES=false uvicorn filmlog.main:app --reload
+FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 FILMLOG_SECURE_COOKIES=false \
+  FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload
 pytest && ruff check filmlog tests
 
 # Frontend (Dev-Server mit Proxy auf :8000)
 cd frontend && npm install && npm run dev
+
+# Container aus dem Checkout (in .env: FILMLOG_VERSION=dev)
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
-Schemaänderungen: Modell in `backend/filmlog/models.py` ändern und eine neue Migration erzeugen und prüfen:
-
-```bash
-python -c "from filmlog.migrate import alembic_config as a; from alembic import command; \
-command.revision(a(), message='beschreibung', autogenerate=True)"
-```
-
-Die GitHub Action testet Backend und Frontend und baut bei Push auf `main` bzw. Tags `v*` ein Multi-Arch-Image
-(amd64 + arm64) nach `ghcr.io/reschcloud/filmlog`.
-
-## Herkunft
-
-v2 ist ein Neubau von [filmlog v1](https://github.com/reschcloud/filmlog) (Flask + YAML-Datei, ohne Login).
-Die Daten lassen sich übernehmen, siehe oben. Fragen und Fehler zu v1 gehören ins alte Repository.
+Releases: `./scripts/release.sh X.Y.Z` (siehe AGENTS.md); der Tag baut das Image
+`ghcr.io/reschcloud/filmlog-v2` (amd64 + arm64) und veröffentlicht danach das GitHub-Release.
 
 ## Lizenz
 
-Copyright (C) 2026 Michael Resch
-
-Lizenziert unter der **European Union Public Licence v. 1.2 (EUPL-1.2)**, siehe `COPYING`.
-Die Lizenz ist unter anderem mit GPLv2, GPLv3, AGPLv3, MPL-2.0 und LGPL kompatibel.
-
-Schriftarten und weitere Drittkomponenten: siehe `THIRD-PARTY-NOTICES.md`. Die Schriftarten
-TMT Limkin und Nunito stehen unter der SIL Open Font License 1.1; die Lizenztexte liegen unter
-`frontend/public/licenses/` und werden mit der App ausgeliefert. In der App führt
-„Mehr → Lizenzen“ auf die Lizenzseite.
+Filmlog steht unter der [European Union Public Licence 1.2](LICENSE) (EUPL-1.2). Drittkomponenten und ihre
+Lizenzen stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); in der App führt „Mehr → Lizenzen“ auf die
+Lizenzseite.

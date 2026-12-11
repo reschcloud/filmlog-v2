@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg } from "../api";
 import { logout } from "../lib/auth";
+import { checkForUpdateNow, getSystemInfo } from "../lib/updateCheck";
 import { cacheClear } from "../lib/cache";
 import { formatDateTime } from "../lib/dates";
 import { qs, qsa, setErrorState, toast, withBusy } from "../lib/dom";
@@ -7,7 +11,7 @@ import { escapeHtml } from "../lib/escape";
 import { queueCount } from "../lib/queue";
 import { applyTheme, type Theme } from "../lib/theme";
 import type { ViewContext } from "../lib/view";
-import type { ImportReport, NewToken, TokenInfo } from "../types";
+import type { ImportReport, NewToken, TokenInfo, UpdateStatus } from "../types";
 
 function reportHtml(r: ImportReport): string {
   const rows: [string, number][] = [
@@ -92,10 +96,45 @@ export function renderSettings(ctx: ViewContext): void {
     <p class="dashboard-label">Konto</p>
     <div class="card">
       <p class="field-note">Das Passwort steht in der <code>.env</code> auf dem Server (<code>FILMLOG_ADMIN_PASSWORD</code>)
-        und gilt nach einem Neustart des Containers, z. B. mit <code>./setup.sh password</code>.</p>
-      <p class="field-note">Version ${__APP_VERSION__}</p>
+        und gilt nach einem Neustart des Containers (<code>docker compose up -d</code>).</p>
       <button type="button" class="status-btn status-btn-back" id="logoutBtn">Abmelden</button>
+    </div>
+
+    <p class="dashboard-label">Version</p>
+    <div class="card">
+      <p class="field-note">Filmlog ${__APP_VERSION__} <span id="updateState"></span></p>
+      <button type="button" class="status-btn" id="updateCheckBtn">Jetzt auf Updates prüfen</button>
     </div>`;
+
+  // ---- Version / Update (ADR-0039) ----
+  const updateState = qs<HTMLElement>(el, "#updateState");
+  const showUpdate = (s: UpdateStatus | null | undefined) => {
+    if (!s) {
+      updateState.textContent = "";
+      return;
+    }
+    if (s.available) {
+      updateState.innerHTML = `· <strong>Version ${escapeHtml(s.available.version)} ist verfügbar</strong>.
+        Update auf dem Server: <code>${escapeHtml(s.available.command)}</code> ·
+        <a href="${escapeHtml(s.available.url)}" target="_blank" rel="noopener noreferrer">Release Notes</a>`;
+    } else if (s.checked_at) {
+      updateState.textContent = `· aktuell (geprüft ${formatDateTime(s.checked_at)})`;
+    } else {
+      updateState.textContent = s.auto_check ? "" : "· automatischer Update-Check aus (FILMLOG_UPDATE_CHECK)";
+    }
+  };
+  void getSystemInfo().then((info) => {
+    if (ctx.alive()) showUpdate(info?.update);
+  });
+  const updateCheckBtn = qs<HTMLButtonElement>(el, "#updateCheckBtn");
+  updateCheckBtn.onclick = () =>
+    void withBusy(updateCheckBtn, async () => {
+      try {
+        showUpdate(await checkForUpdateNow());
+      } catch (e) {
+        toast(errMsg(e), "error");
+      }
+    });
 
   // ---- Darstellung ----
   const themeButtons = qsa<HTMLButtonElement>(el, ".theme-option");

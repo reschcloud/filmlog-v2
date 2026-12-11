@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import pkg from "./package.json";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";

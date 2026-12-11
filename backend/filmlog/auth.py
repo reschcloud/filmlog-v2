@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 import hashlib
 import logging
 import secrets
@@ -84,7 +87,8 @@ def create_api_token(db: Session, user: User, name: str) -> tuple[ApiToken, str]
     return row, token
 
 
-EXAMPLE_PASSWORD = "bitte-aendern"
+# Platzhalter aus .env.example (früher bitte-aendern, jetzt change-me wie im reschcloud-Standard).
+EXAMPLE_PASSWORDS = {"bitte-aendern", "change-me"}
 MIN_PASSWORD_LENGTH = 8
 
 
@@ -93,7 +97,7 @@ def password_problem() -> str | None:
     pw = get_settings().admin_password
     if not pw:
         return "Kein Passwort konfiguriert: FILMLOG_ADMIN_PASSWORD in der .env setzen und den Container neu starten."
-    if pw == EXAMPLE_PASSWORD:
+    if pw in EXAMPLE_PASSWORDS:
         return ("FILMLOG_ADMIN_PASSWORD steht noch auf dem Beispielwert: in der .env ändern "
                 "und den Container neu starten.")
     if len(pw) < MIN_PASSWORD_LENGTH:

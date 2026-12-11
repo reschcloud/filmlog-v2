@@ -1,8 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 import io
 import os
 import tempfile
 import zipfile
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -10,7 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import importer, services
+from .. import __version__, importer, services, tiles, updatecheck
 from ..auth import require_user
 from ..config import get_settings
 from ..db import get_db, get_engine
@@ -26,6 +29,43 @@ MAX_IMPORT_BYTES = 50 * 1024 * 1024
 def healthz(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"ok": True}
+
+
+def _update_info() -> dict:
+    release = updatecheck.available(__version__)
+    checked = updatecheck.checked_at()
+    return {
+        "current": __version__,
+        "auto_check": get_settings().update_check,
+        "checked_at": datetime.fromtimestamp(checked).isoformat(timespec="seconds") if checked else None,
+        "available": {"version": release.version, "url": release.url, "command": release.command}
+        if release else None,
+    }
+
+
+@api.get("/system")
+def system_info():
+    return {"version": __version__, "map_tiles": get_settings().map_tiles, "update": _update_info()}
+
+
+@api.post("/system/update-check")
+def update_check_now():
+    # Ausdrücklich angestoßen: läuft auch, wenn der automatische Check abgeschaltet ist.
+    updatecheck.check_now(__version__)
+    return _update_info()
+
+
+@api.get("/tiles/{z}/{x}/{y}.png")
+def tile(z: int, x: int, y: int):
+    if not get_settings().map_tiles:
+        raise HTTPException(404, "Kartenkacheln sind abgeschaltet (FILMLOG_MAP_TILES).")
+    if not tiles.valid(z, x, y):
+        raise HTTPException(404, "Diese Kachel gibt es nicht.")
+    try:
+        data = tiles.get_tile(get_settings().data_dir / "cache" / "tiles", z, x, y)
+    except tiles.TileError as e:
+        raise HTTPException(502, "Kartenkachel nicht erreichbar.") from e
+    return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=604800"})
 
 
 @api.get("/export.json")

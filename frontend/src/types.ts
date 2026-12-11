@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 // Typen exakt nach docs/API.md
 
 export type RollStatus = "offen" | "abgeschlossen" | "entwickelt" | "gescannt" | "archiviert";
@@ -237,4 +240,23 @@ export interface CreateFramePayload {
 export interface DeleteResult {
   deleted: boolean;
   archived?: boolean;
+}
+
+export interface UpdateRelease {
+  version: string;
+  url: string;
+  command: string;
+}
+
+export interface UpdateStatus {
+  current: string;
+  auto_check: boolean;
+  checked_at: string | null;
+  available: UpdateRelease | null;
+}
+
+export interface SystemInfo {
+  version: string;
+  map_tiles: boolean;
+  update: UpdateStatus;
 }

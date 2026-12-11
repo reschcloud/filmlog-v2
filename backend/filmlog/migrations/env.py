@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 from alembic import context
 
 from filmlog import models  # noqa: F401  (registriert die Tabellen)

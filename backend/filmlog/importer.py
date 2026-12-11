@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+
 """Import der v1-Daten (data/db.yaml + data/optionen.yaml)."""
 
 from collections import Counter, defaultdict

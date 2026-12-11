@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 /** UUID v4; Fallback, da crypto.randomUUID nur in sicheren Kontexten (HTTPS) existiert. */
 export function uuid(): string {
   const c = globalThis.crypto;

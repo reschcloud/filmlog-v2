@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
+#
+# False positives of the gitleaks scan in ci.yml (fingerprint per line). Only made-up test values.
+# Test password "anderes-pw-123" in the password-from-.env tests (v2.11.0)
+6ac0e35b8af88842e8878f0e266c2eea10f15b6f:backend/tests/test_password_env.py:generic-api-key:24

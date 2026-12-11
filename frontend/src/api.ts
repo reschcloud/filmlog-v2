@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { isNetworkBlocked, markReachable, markUnreachable } from "./lib/connection";
 
 export class ApiError extends Error {

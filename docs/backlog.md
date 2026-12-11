@@ -1,12 +1,23 @@
-# Offene Punkte
+# Backlog
 
-Stand: 2026-12-11 (v2.11.0, ADR-0028 bis ADR-0036).
-Erledigte Punkte werden gelöscht; größere Entscheidungen landen als ADR in `docs/adr/`.
+Offene Punkte und Ideen. Erledigtes wird gelöscht (die Release Notes halten es fest); Entscheidungen
+kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/OFFENE-PUNKTE.md`.
+
+## Als Nächstes
+
+- [ ] **Erste Installation nach dem Standard prüfen (ADR-0038):** Nach dem ersten Release mit `release.yml`
+      auf einem frischen Server `curl … | sh`, `./setup.sh update`, `rollback`, `backup` und `uninstall`
+      einmal durchspielen; den Umzug einer alten Git-Installation nach den Release Notes v2.12.0 nachvollziehen.
+- [ ] **GitHub-Einstellungen einschalten:** `./scripts/github-settings.sh` (braucht `gh` mit Admin-Rechten),
+      danach `--check`.
+- [ ] **`uninstall` ins project-template übernehmen:** `cmd_uninstall` in `setup.sh` ist generisch gebaut;
+      dort fehlt es noch (CHANGELOG des Standards, „Unreleased“).
 
 ## Am echten iPhone prüfen
 
-Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen.
-
+- [ ] **MDI-Icons (ADR-0043):** Sitzen Chevron (Details, Statistik, Katalog), Stepper −/+, Häkchen der
+      Checkboxen, Schließen-Kreuz, Pin und Wolke der wartenden Aufnahme mittig und in beiden Themes
+      gut sichtbar?
 - [ ] **Login nur mit Passwort (ADR-0036):** Schlägt der iOS-Schlüsselbund (bzw. ein Passwortmanager)
       das Passwort auf der neuen Login-Seite mit dem versteckten Namensfeld vor und bietet nach einer
       Änderung an, den Eintrag zu aktualisieren?
@@ -38,11 +49,22 @@ Diese Punkte ließen sich in der WebKit-Simulation nicht verlässlich beurteilen
       beiden Varianten angenehm.
 - [ ] **Hintergrund-Sync:** Während des Lesens von „Zuletzt“ eine Offline-Aufnahme senden lassen; die Seite
       darf nicht nach oben springen.
+- [ ] **Stats-Karte über den Server (ADR-0041):** Kacheln laden beim Zoomen zügig; mit
+      `FILMLOG_MAP_TILES=false` zeigt die Karte nur die Punkte.
+
+## Später (Abweichungen vom reschcloud-Standard, ADR-0042)
+
+- [ ] **UI auf Deutsch und Englisch:** Wörterbücher für alle Ansichten, Sprache nach Browser, Umschalter in
+      den Einstellungen, Test auf gleiche Schlüssel (DESIGN.md, Abschnitt 8).
+- [ ] **Code-Kommentare auf Englisch:** beim nächsten größeren Umbau eines Moduls übersetzen, nicht
+      verstreut einzeln.
+- [ ] **Design-Tokens nach DESIGN.md:** Filmlog hat eigene Tokens und eine Schriftgrößenskala für das Feld
+      (ADR-0022, ADR-0030); eine Angleichung bräuchte eine eigene ADR.
 
 ## Bekannt und bewusst so
 
 - **Leaflet-Attribution** auf der Stats-Karte ist klein (12 px, kleine Tapfläche). Sie ist Lizenzpflicht von
-  OpenStreetMap und keine Bedienfläche.
+  OpenStreetMap und keine Bedienfläche; der Link öffnet in einem neuen Tab.
 - **401 beim ersten Laden** ist die Sitzungsprüfung vor dem Login und kein Fehler.
 - **„Choose File“** erscheint nur im englischsprachigen Testbrowser; iOS zeigt den deutschen Systemtext.
 - **Kein Pull-to-Refresh:** bewusst abgeschaltet, damit der Gummiband-Effekt keine festen Flächen verschiebt.

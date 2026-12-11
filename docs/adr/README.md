@@ -1,21 +1,19 @@
-# Architekturentscheidungen (ADRs)
+# Architecture decision records
 
-Hier liegen die grundlegenden, langlebigen Entscheidungen für Filmlog v2. Sie sind bewusst kurz:
-Kontext, Entscheidung, Konsequenzen, verworfene Alternativen. Der Code und `AGENTS.md` sind die
-Umsetzung; bei Widersprüchen gilt die neuere ADR.
+Decisions behind Filmlog with their reasons. Format and rules: [template.md](template.md),
+ADR-0037 and AGENTS.md ("Architecture decisions"). Accepted ADRs are not rewritten; a changed
+decision gets a new ADR that supersedes the old one (in whole or in part).
 
-## Regeln
-
-- Neue grundlegende Entscheidungen (Architektur, Datenmodell, Auth, Offline, API-Vertrag, Field-UI)
-  werden als nummerierte ADR ergänzt und hier verlinkt.
-- Bestehende ADRs werden nicht inhaltlich umgeschrieben. Eine geänderte Entscheidung bekommt eine neue
-  Nummer und im Kopf den Hinweis `Ersetzt: ADR-XXXX`.
-- Status: `Accepted` (gilt), `Superseded` (durch neuere ADR ersetzt), `Deprecated` (nicht mehr gültig).
-- Sprache ist Deutsch; Dateinamen bleiben ASCII.
+- **Language:** 0001–0036 are German (header `# ADR-NNNN: …`, `**Status:**`, `**Datum:**`) and stay
+  as they are. From 0037 on, ADRs are English in the format of `template.md` (reschcloud project
+  standard 1.0, ADR-0042).
+- **Status:** accepted, superseded by NNNN, deprecated (older ADRs: `Accepted`, `Superseded`,
+  `Deprecated`). Partial replacements are noted in the status column.
+- File names are ASCII: `NNNN-kebab-title.md`.
 
 ## Index
 
-| ADR | Entscheidung | Status |
+| ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-offener-film-oeffnet-aufnahme.md) | Ein Tap auf einen offenen Film öffnet direkt die Aufnahme; Details sind eine Sekundäraktion. | Accepted (Filmliste: 0032) |
 | [0002](0002-systemarchitektur.md) | FastAPI + SQLAlchemy 2 + SQLite/WAL und Vanilla TypeScript + Vite in einem Container. | Accepted |
@@ -27,7 +25,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0008](0008-volltextsuche-fts5.md) | Volltextsuche über SQLite FTS5, Index und Trigger in Migration 0001. | Accepted |
 | [0009](0009-offline-und-datenverlust.md) | Offline-Aufnahmen über IndexedDB-Queue mit `client_id`; Entwürfe und Fehler-Queue verhindern Verlust. | Accepted |
 | [0010](0010-pwa-cache-und-update.md) | Gehashte Assets immutable, `index.html`/Service Worker ohne Cache, API immer NetworkOnly. | Accepted |
-| [0011](0011-deployment-und-rechte.md) | Port 8001 hinter externem TLS-Proxy; Container startet root, App läuft als PUID:PGID. | Accepted |
+| [0011](0011-deployment-und-rechte.md) | Port 8001 hinter externem TLS-Proxy; Container startet root, App läuft als PUID:PGID. | Accepted (Port, Tags, Compose: 0038) |
 | [0012](0012-v1-import.md) | v1-YAML-Import idempotent, in einer Transaktion, mit Probelauf und Bericht. | Accepted |
 | [0013](0013-statusmodell.md) | Linearer Filmstatus mit Datumsfeldern; Rückschritte löschen spätere Daten; Archiv ist lesbar. | Accepted |
 | [0014](0014-hash-routing.md) | Hash-Routing (`#film/42/5`) ohne Server-Routen; Deep-Links und Zurück-Button bleiben einfach. | Accepted |
@@ -40,7 +38,7 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0021](0021-navigation-ohne-aufnahme-eintrag.md) | Untere Navigation ohne generischen „Aufnahme“-Eintrag; Aufnahme startet filmbezogen. | Accepted |
 | [0022](0022-field-typografie-und-zurueck.md) | Mindestgrößen für Feldtexte und ein deutlich sichtbarer Zurück-Button. | Accepted |
 | [0023](0023-design-experiment-rams-tesla.md) | Design „Rams × Tesla“: orange Filmliste, große Typografie, reduzierte Flächen. | Accepted |
-| [0024](0024-zeichen-nur-fuer-richtung.md) | Zeichen nur für Richtung/native Bedienung; Objektaktionen als deutsche Verben, kein Icon-Satz. | Accepted |
+| [0024](0024-zeichen-nur-fuer-richtung.md) | Zeichen nur für Richtung/native Bedienung; Objektaktionen als deutsche Verben, kein Icon-Satz. | Accepted (Zeichen als Icons: 0043) |
 | [0025](0025-light-mode.md) | Light Mode als gespeicherte Darstellung; Dunkel bleibt Standard. | Accepted (Auto: 0026) |
 | [0026](0026-auto-darstellung.md) | Auto-Darstellung folgt live der Systemeinstellung; Standard für neue Nutzer. | Accepted |
 | [0027](0027-kein-zurueck-pfeil.md) | Kein Zurück-Pfeil im Header; Navigation über Bottom-Nav, Marke und Systemgeste. | Accepted |
@@ -50,31 +48,13 @@ Umsetzung; bei Widersprüchen gilt die neuere ADR.
 | [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“) |
 | [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
 | [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
-| [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010) |
+| [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010; Abruf des Hinweises: 0039) |
 | [0035](0035-lizenz-eupl-1.2.md) | Projektlizenz EUPL-1.2; Drittlizenztexte und Lizenzseite werden mit der App ausgeliefert. | Accepted |
-| [0036](0036-login-nur-passwort.md) | Login nur mit Passwort, kein Benutzername; Passwort gilt bei jedem Start aus der `.env`. | Accepted (ersetzt teilweise ADR-0004) |
-
-## Vorlage
-
-```md
-# ADR-XXXX: Titel
-
-- **Status:** Accepted
-- **Datum:** YYYY-MM-DD
-
-## Kontext
-
-Warum standen wir vor einer Entscheidung?
-
-## Entscheidung
-
-Was gilt jetzt, konkret und überprüfbar?
-
-## Konsequenzen
-
-Was wird dadurch leichter, was teurer oder ausgeschlossen?
-
-## Alternativen
-
-Was wurde bewusst verworfen und warum?
-```
+| [0036](0036-login-nur-passwort.md) | Login nur mit Passwort, kein Benutzername; Passwort gilt bei jedem Start aus der `.env`. | Accepted (ersetzt teilweise ADR-0004; `setup.sh password`: 0038) |
+| [0037](0037-record-architecture-decisions.md) | Record architecture decisions as ADRs in the standard format (English from 0037). | accepted |
+| [0038](0038-install-and-update.md) | Install and update with the shared setup.sh contract; image `ghcr.io/reschcloud/filmlog-v2`, pinned `FILMLOG_VERSION`. | accepted (supersedes 0011 and 0036 in part) |
+| [0039](0039-update-check.md) | Update check on the server, `FILMLOG_UPDATE_CHECK`, hint with `./setup.sh update`. | accepted (supersedes 0034 in part) |
+| [0040](0040-design-principles.md) | Follow the shared design principles, with Filmlog's field deviations. | accepted (icon deviation removed by 0043) |
+| [0041](0041-map-tiles-through-the-server.md) | Map tiles through the server; the browser loads nothing from third parties. | accepted |
+| [0042](0042-reschcloud-standard.md) | Follow the reschcloud project standard 1.0, with recorded deviations. | accepted |
+| [0043](0043-material-design-icons.md) | Material Design Icons for the remaining signs; actions stay German verbs. | accepted (supersedes 0024 in part, removes a deviation of 0040) |

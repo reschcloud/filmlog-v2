@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+# SPDX-FileCopyrightText: 2026 Michael Resch
+# SPDX-License-Identifier: EUPL-1.2
 
 # ---------- Frontend bauen (läuft immer auf der Build-Plattform, Ergebnis ist plattformunabhängig) ----------
 FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend
@@ -18,7 +20,10 @@ RUN /venv/bin/pip install /src/backend
 
 # ---------- Laufzeit ----------
 FROM python:3.12-slim
+# Von release.yml gesetzt; nur für das Label, die App liest ihre Version aus filmlog/__init__.py.
+ARG VERSION=dev
 LABEL org.opencontainers.image.title="Filmlog" \
+      org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.description="Analoges Aufnahmeprotokoll" \
       org.opencontainers.image.source="https://github.com/reschcloud/filmlog-v2" \
       org.opencontainers.image.licenses="EUPL-1.2"
@@ -45,11 +50,11 @@ COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 ENV PUID=1000 PGID=1000
 WORKDIR /app
 VOLUME ["/data"]
-EXPOSE 8001
+EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=4)"
+HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"
 
 # Eine Instanz (SQLite); Migrationen laufen beim Start automatisch.
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["uvicorn", "filmlog.main:app", "--host", "0.0.0.0", "--port", "8001", "--proxy-headers", "--no-server-header"]
+CMD ["uvicorn", "filmlog.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-server-header"]

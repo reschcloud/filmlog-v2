@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api, errMsg } from "../api";
 import { getCatalog } from "../lib/data";
 import { formatDate, nowTimeStr, todayStr } from "../lib/dates";
@@ -11,6 +14,7 @@ import { NEXT } from "../lib/rollStatus";
 import { expiryPillHtml, filmWithTypeHtml, frameMetaHtml, locationHtml, STATUS_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, Frame, RollDetail } from "../types";
+import { icon } from "../lib/icons";
 
 type Mode = { typ: "edit" | "insert"; position: number } | null;
 
@@ -262,7 +266,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
               ${pendingItems
                 .map(
                   (i) => `<div class="eintrag eintrag-pending">
-                    <div class="eintrag-nr">•</div>
+                    <div class="eintrag-nr">${icon("cloud-upload-outline", "Wartet auf Übertragung")}</div>
                     <div class="eintrag-info">
                       <div class="eintrag-motiv">${escapeHtml(i.label)}</div>
                       <div class="eintrag-meta">${i.payload.count ?? 1} Aufnahme(n) · wartet auf Übertragung</div>
@@ -280,7 +284,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       <p class="view-hint">${info} ${expiryPillHtml(roll.expired_years)}</p>
       ${roll.notes ? `<p class="view-hint">${escapeHtml(roll.notes)}</p>` : ""}
       <div class="detail-actions">
-        ${roll.status === "offen" ? `<a class="status-btn" href="#neue-aufnahme/${roll.number}">+ Aufnahme</a>` : ""}
+        ${roll.status === "offen" ? `<a class="status-btn" href="#neue-aufnahme/${roll.number}"><span class="icon-label">${icon("plus")}Aufnahme</span></a>` : ""}
         ${next ? `<button type="button" class="status-btn${roll.status === "offen" ? "" : " status-btn-primary"}" data-act="status">${escapeHtml(next.label)}</button>` : ""}
         ${readOnly() ? "" : `<button type="button" class="status-btn status-btn-back" data-act="meta">Filmangaben</button>`}
         <a class="detail-csv-btn" href="/api/v2/rolls/${roll.number}/export.csv" download title="Als CSV herunterladen" aria-label="Als CSV herunterladen">CSV</a>

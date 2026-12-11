@@ -1,7 +1,11 @@
+// SPDX-FileCopyrightText: 2026 Michael Resch
+// SPDX-License-Identifier: EUPL-1.2
+
 import { api } from "../api";
 import { formatDate, formatMonth } from "../lib/dates";
 import { qs, qsa, setErrorState, setLoading } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
+import { getSystemInfo } from "../lib/updateCheck";
 import type { ViewContext } from "../lib/view";
 import type { Stats, StatsItem } from "../types";
 
@@ -70,7 +74,7 @@ async function drawMap(container: HTMLElement, locations: Stats["locations"], al
   activeMap = null;
   const pts = locations.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lon));
   if (!pts.length) return;
-  const [mod] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")]);
+  const [mod, , info] = await Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css"), getSystemInfo()]);
   if (!alive() || !container.isConnected) return;
   const L = ((mod as unknown as { default?: typeof import("leaflet") }).default ?? mod) as typeof import("leaflet");
   // Farben aus dem Theme lesen, damit Karte und Dunkel/Hell zusammenpassen.
@@ -82,10 +86,14 @@ async function drawMap(container: HTMLElement, locations: Stats["locations"], al
   const map = L.map(container, { scrollWheelZoom: false });
   container.addEventListener("click", () => map.scrollWheelZoom.enable(), true);
   map.on("mouseout", () => map.scrollWheelZoom.disable());
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+  // Kacheln kommen über den Server (ADR-0041); der Browser lädt nichts von Dritten.
+  // Sind sie abgeschaltet (FILMLOG_MAP_TILES=false), zeigt die Karte nur die Punkte.
+  if (info?.map_tiles !== false) {
+    L.tileLayer("/api/v2/tiles/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+    }).addTo(map);
+  }
   const bounds = L.latLngBounds([]);
   for (const p of pts) {
     const marker = L.circleMarker([p.lat, p.lon], {
