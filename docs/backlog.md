@@ -57,6 +57,11 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 
 ## Später (Abweichungen vom reschcloud-Standard, ADR-0042)
 
+- [ ] **GUI für den Filmlog-Client:** Die Windows-EXE um eine einfache Desktop-Oberfläche statt der
+      Konsolenabfragen erweitern (Filmauswahl, Aufnahmeliste, Bildordner, Zuordnung mit Fortschritt/Log,
+      Status setzen). Vor der Umsetzung die Client-Logik von der Ein-/Ausgabe trennen und entscheiden:
+      Tkinter (stdlib, kleine EXE) oder Qt/PySide6 (größere EXE, modernere Oberfläche); der Python-Fallback
+      bleibt CLI.
 - [ ] **UI auf Deutsch und Englisch:** Wörterbücher für alle Ansichten, Sprache nach Browser, Umschalter in
       den Einstellungen, Test auf gleiche Schlüssel (DESIGN.md, Abschnitt 8).
 - [ ] **Code-Kommentare auf Englisch:** beim nächsten größeren Umbau eines Moduls übersetzen, nicht
