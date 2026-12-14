@@ -343,25 +343,22 @@ def suggest_frame(roll: int, db: Session = Depends(get_db)):
     if explicit:
         lens_ids = [i for i in lens_ids if i in explicit] + [i for i in explicit if i not in lens_ids]
 
+    # Motive gelten kamerübergreifend: Die letzten 5 zuletzt genutzten Motive aller Filme, neueste zuerst.
+    # (Objektiv, Zeit und Blende bleiben die letzten Werte dieses Films.)
+    rows = db.scalars(
+        select(Frame.motif)
+        .where(Frame.motif.is_not(None), Frame.motif != "")
+        .group_by(Frame.motif)
+        .order_by(func.max(Frame.recorded_at).desc(), func.max(Frame.id).desc())
+        .limit(5)
+    ).all()
+    motifs = [m.strip() for m in rows if (m or "").strip()]
+
     if last:
-        motifs = []
-        seen = set()
-        for motif in db.scalars(
-            select(Frame.motif)
-            .where(Frame.roll_id == r.id, Frame.motif.is_not(None), Frame.motif != "")
-            .order_by(Frame.position.desc())
-        ):
-            motif = (motif or "").strip()
-            if not motif or motif in seen:
-                continue
-            seen.add(motif)
-            motifs.append(motif)
-            if len(motifs) == 3:
-                break
         return {"lens_id": last.lens_id, "shutter": last.shutter, "aperture": last.aperture, "motif": last.motif,
                 "motifs": motifs, "lens_ids": lens_ids}
     return {"lens_id": lens_ids[0] if lens_ids else None, "shutter": None, "aperture": None, "motif": None,
-            "motifs": [], "lens_ids": lens_ids}
+            "motifs": motifs, "lens_ids": lens_ids}
 
 
 @router.get("/suggestions/roll")

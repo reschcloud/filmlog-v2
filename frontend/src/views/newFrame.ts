@@ -396,7 +396,8 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
     if (!shutterTouched) fillSelect(shutterSel, shutterLabels, s?.shutter ?? null);
     if (!apertureTouched) fillSelect(apertureSel, apertureLabels, normalizeAperture(s?.aperture) || null);
     const recent = (s?.motifs ?? []).filter((m) => m && m.trim());
-    lastMotifs = recent.length ? recent.slice(0, 3) : s?.motif ? [s.motif] : [];
+    // Die letzten 5 Motive aller Kameras (serverseitig begrenzt); der Film spielt dabei keine Rolle.
+    lastMotifs = recent.length ? recent.slice(0, 5) : s?.motif ? [s.motif] : [];
     updateMotifRecent();
     updateDetailsSummary();
   }

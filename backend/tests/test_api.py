@@ -245,12 +245,23 @@ def test_suggestions(client, basics):
     assert f["lens_ids"] == [basics["lens"]["id"]] and f["lens_id"] == basics["lens"]["id"]
     assert f["motifs"] == []
     _frames(client, 1, shutter="1/250", aperture="11", motif="Teich im Park", lat=52.5, lon=13.4,
-            location_text="Stadtpark")
-    _frames(client, 1, motif="Teich am Abend", lat=52.5, lon=13.4, location_text="52.50000, 13.40000")
+            location_text="Stadtpark", recorded_at="2026-08-09T10:20:00")
+    _frames(client, 1, motif="Teich am Abend", lat=52.5, lon=13.4, location_text="52.50000, 13.40000",
+            recorded_at="2026-08-09T10:25:00")
     f = client.get("/api/v2/suggestions/frame?roll=1").json()
     assert f["motif"] == "Teich am Abend"
     assert f["motifs"] == ["Teich am Abend", "Teich im Park"]
     assert client.get("/api/v2/suggestions/motifs?q=teich").json() == ["Teich am Abend", "Teich im Park"]
+
+    # Motive gelten für alle Kameras: Ein leeres Film einer anderen Kamera zeigt sie ebenfalls,
+    # begrenzt auf die letzten 5 (neueste zuerst).
+    other = _roll(client, basics, camera_id=client.post(
+        "/api/v2/cameras", json={"name": "Praktica L", "format": "35mm"}).json()["id"])
+    for i in range(4):
+        _frames(client, other["number"], motif=f"Brücke {i}", recorded_at=f"2026-09-0{i + 1}T10:00:00")
+    empty = _roll(client, basics)
+    f = client.get(f"/api/v2/suggestions/frame?roll={empty['number']}").json()
+    assert f["motifs"] == ["Brücke 3", "Brücke 2", "Brücke 1", "Brücke 0", "Teich am Abend"]
     places = client.get("/api/v2/suggestions/places?lat=52.501&lon=13.401").json()
     assert places[0]["location_text"] == "Stadtpark" and places[0]["distance_m"] < 200
     assert len(places) == 1
