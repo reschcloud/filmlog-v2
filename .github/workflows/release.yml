@@ -63,7 +63,8 @@ jobs:
           $version = $env:EXIFTOOL_VERSION
           $zip = Join-Path $env:RUNNER_TEMP "exiftool.zip"
           $url = "https://sourceforge.net/projects/exiftool/files/exiftool-${version}_64.zip/download"
-          Invoke-WebRequest -Uri $url -OutFile $zip
+          curl.exe -L --fail --retry 3 --output $zip $url
+          if ((Get-Item $zip).Length -lt 1000000) { Write-Error "ExifTool download failed: $zip"; exit 1 }
           Expand-Archive -Path $zip -DestinationPath exiftool -Force
           $dir = Get-ChildItem exiftool -Directory | Select-Object -First 1
           Copy-Item (Join-Path $dir.FullName "exiftool(-k).exe") "exiftool.exe"
