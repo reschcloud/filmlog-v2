@@ -24,7 +24,7 @@ export const PREV: Partial<Record<RollStatus, StatusStep>> = {
   abgeschlossen: {
     to: "offen",
     label: "Wieder öffnen",
-    confirm: (r) => `Film #${r.number} wieder öffnen? Danach können erneut Aufnahmen hinzugefügt werden.`,
+    confirm: (r) => `Film #${r.number} wieder öffnen? Danach zählt der Film wieder als offen.`,
   },
   entwickelt: { to: "abgeschlossen", label: "Nicht entwickelt", confirm: (r) => `Film #${r.number} wieder auf „abgeschlossen“ zurücksetzen?` },
   gescannt: { to: "entwickelt", label: "Nicht gescannt", confirm: (r) => `Film #${r.number} wieder auf „entwickelt“ zurücksetzen?` },

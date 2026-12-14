@@ -114,7 +114,7 @@ Bei Belichtungszeit/Blende genügt `{"label":"125"}`.
 | DELETE | `/api/v2/frames/{id}` | – | `{"ok":true}` (Nachfolger rücken nach) |
 | GET | `/api/v2/frames/recent?roll={number}&limit=25&cursor=…` | – | `{"items":[FrameWithRoll],"next_cursor":"…"\|null}` |
 
-- `position` fehlt → ans Ende (nur bei offenem Film; mit `position` auch bei abgeschlossenen, nicht bei archivierten).
+- `position` fehlt → ans Ende (nur bei offenem Film; mit `position` auch bei abgeschlossenen, entwickelten und gescannten, nicht bei archivierten).
 - `client_id`: Idempotenz für die Offline-Queue. Gleiche `client_id` nochmal → 200 mit den bereits angelegten Frames.
 - `recorded_at`: vom Client (Offline-Zeitpunkt). Fehlt → Serverzeit.
 

@@ -181,6 +181,7 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
               typ === "edit"
                 ? `<button type="button" class="eintrag-zusatz-btn" data-act="insert-before">Davor einfügen</button>
                    <button type="button" class="eintrag-zusatz-btn" data-act="insert-after">Danach einfügen</button>
+                   <button type="button" class="eintrag-zusatz-btn" data-act="duplicate">Duplizieren</button>
                    <span class="eintrag-zusatz-del-row"><button type="button" class="eintrag-zusatz-btn eintrag-zusatz-del" data-act="del-form">Aufnahme löschen</button></span>`
                 : ""
             }
@@ -284,7 +285,13 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
       <p class="view-hint">${info} ${expiryPillHtml(roll.expired_years)}</p>
       ${roll.notes ? `<p class="view-hint">${escapeHtml(roll.notes)}</p>` : ""}
       <div class="detail-actions">
-        ${roll.status === "offen" ? `<a class="status-btn" href="#neue-aufnahme/${roll.number}"><span class="icon-label">${icon("plus")}Aufnahme</span></a>` : ""}
+        ${
+          roll.status === "offen"
+            ? `<a class="status-btn" href="#neue-aufnahme/${roll.number}"><span class="icon-label">${icon("plus")}Aufnahme</span></a>`
+            : readOnly()
+              ? ""
+              : `<button type="button" class="status-btn" data-act="add-frame"><span class="icon-label">${icon("plus")}Aufnahme</span></button>`
+        }
         ${next ? `<button type="button" class="status-btn${roll.status === "offen" ? "" : " status-btn-primary"}" data-act="status">${escapeHtml(next.label)}</button>` : ""}
         ${readOnly() ? "" : `<button type="button" class="status-btn status-btn-back" data-act="meta">Filmangaben</button>`}
         <a class="detail-csv-btn" href="/api/v2/rolls/${roll.number}/export.csv" download title="Als CSV herunterladen" aria-label="Als CSV herunterladen">CSV</a>
@@ -372,6 +379,16 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
             toast(errMsg(e), "error");
           }
         });
+      };
+    }
+
+    const addFrameBtn = el.querySelector<HTMLButtonElement>("[data-act=add-frame]");
+    if (addFrameBtn) {
+      addFrameBtn.onclick = () => {
+        if (!canSwitch()) return;
+        metaOpen = false;
+        mode = { typ: "insert", position: roll.frames.length + 1 };
+        paint();
       };
     }
 
@@ -588,6 +605,43 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
     };
     form.querySelector<HTMLButtonElement>("[data-act=insert-before]")?.addEventListener("click", () => switchToInsert(pos));
     form.querySelector<HTMLButtonElement>("[data-act=insert-after]")?.addEventListener("click", () => switchToInsert(pos + 1));
+    const dupBtn = form.querySelector<HTMLButtonElement>("[data-act=duplicate]");
+    if (dupBtn) {
+      dupBtn.onclick = async () => {
+        const frame = roll.frames[pos - 1];
+        if (!frame) return;
+        if (formDirty && !confirm("Nicht gespeicherte Änderungen verwerfen und die gespeicherte Aufnahme duplizieren?")) return;
+        await withBusy(dupBtn, async () => {
+          try {
+            const body: Record<string, unknown> = {
+              position: pos + 1,
+              client_id: uuid(),
+              date: frame.date,
+              time: frame.time,
+              flash: frame.flash,
+            };
+            if (frame.motif) body.motif = frame.motif;
+            if (frame.location_text) body.location_text = frame.location_text;
+            if (frame.lat !== null && frame.lon !== null) {
+              body.lat = frame.lat;
+              body.lon = frame.lon;
+            }
+            if (frame.lens_id !== null) body.lens_id = frame.lens_id;
+            if (frame.shutter) body.shutter = frame.shutter;
+            if (frame.aperture) body.aperture = frame.aperture;
+            await api.post(`/api/v2/rolls/${number}/frames`, body);
+            clearDraft(draftKey);
+            formDirty = false;
+            activeDraftKey = null;
+            mode = null;
+            toast("Aufnahme dupliziert.", "ok");
+            await reload();
+          } catch (e) {
+            toast(errMsg(e), "error");
+          }
+        });
+      };
+    }
     const delForm = form.querySelector<HTMLButtonElement>("[data-act=del-form]");
     if (delForm) {
       delForm.onclick = async () => {

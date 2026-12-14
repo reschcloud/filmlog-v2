@@ -1,6 +1,6 @@
 # 0045 – Films list without open rolls
 
-- Status: accepted
+- Status: superseded by 0048
 - Date: 2026-12-14
 
 ## Context

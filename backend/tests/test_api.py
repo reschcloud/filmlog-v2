@@ -187,6 +187,28 @@ def test_frame_rules(client, basics):
     assert client.post("/api/v2/rolls/1/frames", json={"position": 1, "shutter": "x"}).status_code == 400
 
 
+def test_developed_roll_frames_editable(client, basics):
+    _roll(client, basics)
+    original = _frames(client, 1, motif="alt", shutter="1/125", date="2026-08-01", time="10:00")[0]
+    client.post("/api/v2/rolls/1/status", json={"status": "entwickelt"})
+
+    # Anhaengen mit expliziter Position (Button in der Filmdetail-Ansicht).
+    added = _frames(client, 1, position=2, motif="neu", date="2026-08-01", time="10:05")[0]
+    assert added["position"] == 2 and added["recorded_at"] == original["recorded_at"]
+
+    # Duplizieren = Einfuegen an der naechsten Position.
+    dup = _frames(client, 1, position=2, motif="alt", shutter="1/125", date="2026-08-01", time="10:00")[0]
+    detail = client.get("/api/v2/rolls/1").json()
+    assert [f["motif"] for f in detail["frames"]] == ["alt", "alt", "neu"]
+    assert [f["position"] for f in detail["frames"]] == [1, 2, 3]
+
+    r = client.patch(f"/api/v2/frames/{added['id']}", json={"motif": "geaendert"})
+    assert r.status_code == 200 and r.json()["motif"] == "geaendert"
+    assert client.delete(f"/api/v2/frames/{dup['id']}").json() == {"ok": True}
+    detail = client.get("/api/v2/rolls/1").json()
+    assert [f["motif"] for f in detail["frames"]] == ["alt", "geaendert"]
+
+
 def test_offline_idempotency(client, basics):
     _roll(client, basics)
     a = _frames(client, 1, client_id="abc-123", count=2, recorded_at="2026-08-01T09:00:00")

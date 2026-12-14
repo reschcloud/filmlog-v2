@@ -270,9 +270,9 @@ def insert_frames(db: Session, roll: Roll, position: int | None, count: int, val
         )
 
     if recorded_at is None:
-        if position <= total:
-            # Eingeschobene Aufnahme: Zeitstempel vom Vorgaenger/Nachfolger, damit sie nicht als
-            # "gerade aufgenommen" unter "Zuletzt" erscheint (wie in v1).
+        if position <= total or roll.status != "offen":
+            # Eingeschobene oder in einen abgeschlossenen Film eingefuegte Aufnahme: Zeitstempel vom
+            # Vorgaenger/Nachfolger, damit sie nicht als "gerade aufgenommen" unter "Zuletzt" erscheint.
             neighbour = db.scalar(
                 select(Frame.recorded_at).where(Frame.roll_id == roll.id, Frame.position.in_([position - 1,
                                                                                             position + count]))
