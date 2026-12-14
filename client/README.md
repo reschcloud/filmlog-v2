@@ -43,6 +43,9 @@ python3 filmlog_client.py
 
 (unter Windows: `python filmlog_client.py`)
 
+Version und ExifTool-Prüfung: `python3 filmlog_client.py --version` bzw.
+`filmlog-client-windows-x86_64.exe --version`.
+
 ## Windows-EXE
 
 Für Windows gibt es bei jedem Release eine fertige

@@ -81,10 +81,10 @@ jobs:
       - name: Smoke test bundled ExifTool
         shell: pwsh
         run: |
-          $out = "" | & ".\dist\filmlog-client-windows-x86_64.exe" 2>&1 | Out-String
-          if ($out -notmatch "Filmlog-Client -> ExifTool") { Write-Error "Client did not start:`n$out"; exit 1 }
-          if ($out -match "ExifTool wurde nicht gefunden") { Write-Error "Bundled ExifTool not found:`n$out"; exit 1 }
-          Write-Host "Client started and found the bundled ExifTool."
+          $out = & ".\dist\filmlog-client-windows-x86_64.exe" --version 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) { Write-Error "Client --version failed:`n$out"; exit 1 }
+          if ($out -notmatch "ExifTool: 13\.68") { Write-Error "Bundled ExifTool did not run:`n$out"; exit 1 }
+          Write-Host $out.Trim()
       - uses: actions/upload-artifact@v7
         with:
           name: filmlog-client-windows

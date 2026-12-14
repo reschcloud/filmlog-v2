@@ -334,7 +334,31 @@ def exif_args_fuer_aufnahme(film, a, brennweiten):
 
 # ---------- Ablauf ----------
 
+def version_info():
+    """Fuer `--version`: prueft auch, ob das (ggf. mitgelieferte) ExifTool startet."""
+    print("Filmlog-Client")
+    exiftool_pfad = find_exiftool()
+    if not exiftool_pfad:
+        print("ExifTool: nicht gefunden")
+        return 1
+    try:
+        ergebnis = subprocess.run(
+            [exiftool_pfad, "-ver"], capture_output=True, text=True, encoding="utf-8", timeout=15
+        )
+    except (OSError, subprocess.SubprocessError) as err:
+        print(f"ExifTool: nicht ausfuehrbar ({exiftool_pfad}: {err})")
+        return 1
+    if ergebnis.returncode != 0:
+        print(f"ExifTool: Fehler beim Start ({exiftool_pfad}: {ergebnis.stderr.strip()})")
+        return 1
+    print(f"ExifTool: {ergebnis.stdout.strip()} ({exiftool_pfad})")
+    return 0
+
+
 def main():
+    if "--version" in sys.argv[1:]:
+        sys.exit(version_info())
+
     print("=== Filmlog-Client -> ExifTool ===\n")
 
     exiftool_pfad = find_exiftool()
