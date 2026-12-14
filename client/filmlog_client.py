@@ -92,7 +92,7 @@ def save_config(config):
 
 
 def get_config():
-    """Server-URL und API-Token aus der Config, fehlende Werte werden abgefragt und gespeichert."""
+    """Konfiguration laden; fehlende Werte (URL, Token, verify_ssl) werden abgefragt und gespeichert."""
     global VERIFY_SSL, CA_CERTIFICATE
     config = load_config()
     geaendert = False
@@ -109,6 +109,18 @@ def get_config():
         print("\nEin API-Token erzeugst du in Filmlog unter Einstellungen -> API-Tokens.")
         token = input("API-Token: ").strip()
         geaendert = True
+
+    if "verify_ssl" not in config:
+        antwort = input(
+            "\nZertifikatspruefung (verify_ssl) aktiv lassen? (j/n, Standard: j): "
+        ).strip().lower()
+        config["verify_ssl"] = antwort not in ("n", "nein", "no")
+        geaendert = True
+        if not config["verify_ssl"]:
+            print(
+                "Hinweis: Die Zertifikatspruefung ist ausgeschaltet; die Verbindung ist "
+                "nicht gegen Man-in-the-Middle geschuetzt."
+            )
 
     if config.get("verify_ssl") is False:
         VERIFY_SSL = False

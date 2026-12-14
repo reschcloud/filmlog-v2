@@ -71,10 +71,12 @@ aktuellen Ordner gestartet wird).
 ## Ablauf
 
 1. Beim ersten Start nach der Filmlog-Server-URL (z. B.
-   `https://filmlog.example.org`) und dem API-Token fragen — beides wird in
+   `https://filmlog.example.org`), dem API-Token und der Zertifikatsprüfung
+   (`verify_ssl`, Standard: ja) fragen — alles wird in
    `filmlog-client.config.json` neben dem Skript bzw. der EXE gespeichert. Ist das
    Token ungültig/widerrufen, wird es beim nächsten Start neu abgefragt. Eine alte
-   `filmlog-exif-writer.config.json` wird beim ersten Start automatisch übernommen.
+   `filmlog-exif-writer.config.json` wird beim ersten Start automatisch übernommen;
+   fehlt in einer bestehenden Config `verify_ssl`, wird die Frage einmal nachgeholt.
 2. Lädt alle **entwickelten bzw. gescannten, nicht archivierten** Filme und
    zeigt sie zur Auswahl.
 3. Zeigt alle Aufnahmen des gewählten Films zur Kontrolle (Motiv, Datum,
