@@ -8,6 +8,7 @@
 *.pfx
 client/filmlog-client.config.json
 client/filmlog-exif-writer.config.json
+client/bin/
 
 # Runtime data and backups – may contain personal data.
 data/

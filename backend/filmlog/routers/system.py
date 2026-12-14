@@ -122,6 +122,18 @@ async def import_v1(db_file: UploadFile = File(alias="db"), optionen: UploadFile
     return report.as_dict()
 
 
+WINDOWS_CLIENT_FILENAME = "filmlog-client-windows-x86_64.exe"
+
+
+@router.get("/client/download/windows", dependencies=[Depends(require_user)])
+def client_download_windows():
+    exe = get_settings().client_path / "bin" / WINDOWS_CLIENT_FILENAME
+    if not exe.is_file():
+        raise HTTPException(404, "Windows-Client ist in dieser Installation nicht enthalten.")
+    return FileResponse(exe, media_type="application/vnd.microsoft.portable-executable",
+                        filename=WINDOWS_CLIENT_FILENAME)
+
+
 @router.get("/client/download", dependencies=[Depends(require_user)])
 def client_download():
     client_dir = get_settings().client_path

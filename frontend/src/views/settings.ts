@@ -75,7 +75,8 @@ export function renderSettings(ctx: ViewContext): void {
         <button type="submit" class="btn-primary">Anlegen</button>
       </form>
       <div id="tokenNew"></div>
-      <a class="btn-link" href="/client/download" download>Filmlog-Client herunterladen</a>
+      <a class="btn-link" href="/client/download/windows" download>Filmlog-Client für Windows herunterladen (inkl. ExifTool)</a>
+      <a class="btn-link" href="/client/download" download>Filmlog-Client als Python-Skript (Fallback)</a>
     </div>
 
     <p class="dashboard-label">Import aus Filmlog v1</p>

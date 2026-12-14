@@ -65,7 +65,8 @@ Node is often not installed on the development machine; build in a container ins
 - `frontend/` – Vite + TypeScript, hash routes (`#film/42/5`), one file per view in
   `src/views/`. Built in the Docker build and served by the backend.
 - `client/` – standalone Filmlog client that writes EXIF via ExifTool (uses `/api/v2` with a bearer
-  token).
+  token). The release workflow builds a Windows EXE with bundled ExifTool into `client/bin/` for the
+  server image; the Python script ZIP remains the fallback.
 - `docs/API.md` – the binding API contract (ADR-0005). On every API change update it **and**
   `frontend/src/types.ts`.
 - Operation: `compose.yaml` (service `app`), `.env.example`, `setup.sh` (template script of the

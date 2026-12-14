@@ -43,21 +43,27 @@ python3 filmlog_client.py
 
 (unter Windows: `python filmlog_client.py`)
 
-## Als EXE bauen (Windows, optional)
+## Windows-EXE
 
-Der Client lässt sich mit [PyInstaller](https://pyinstaller.org) als eigenständige
-`filmlog-client.exe` bauen; Python muss auf dem Zielrechner dann nicht installiert sein.
-Gebaut wird auf Windows:
+Für Windows gibt es bei jedem Release eine fertige
+`filmlog-client-windows-x86_64.exe` (in Filmlog unter *Einstellungen → API-Tokens*
+oder auf der GitHub-Release-Seite). Sie enthält Python, `requests` und ExifTool samt
+Perl-Laufzeit; außer der EXE wird nichts installiert. Die Konfigurationsdatei
+`filmlog-client.config.json` wird neben der EXE abgelegt.
+
+Wer die EXE selbst bauen möchte (Windows):
 
 ```powershell
 pip install -r requirements.txt pyinstaller
-pyinstaller --onefile --console --name filmlog-client filmlog_client.py
+pyinstaller --onefile --console --name filmlog-client `
+  --add-binary "exiftool.exe;." --add-data "exiftool_files;exiftool_files" `
+  filmlog_client.py
 ```
 
-Die EXE liegt danach unter `dist\filmlog-client.exe`. Die Konfigurationsdatei
+Dafür `exiftool.exe` und den Ordner `exiftool_files` aus dem Windows-Paket von
+[exiftool.org](https://exiftool.org) neben das Skript legen. Die Konfigurationsdatei
 `filmlog-client.config.json` wird neben der EXE abgelegt (nicht daneben, wenn sie im
-aktuellen Ordner gestartet wird). ExifTool wird weiterhin separat benötigt und muss
-im `PATH` liegen.
+aktuellen Ordner gestartet wird).
 
 ## Ablauf
 

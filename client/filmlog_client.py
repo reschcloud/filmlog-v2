@@ -138,7 +138,26 @@ def token_vergessen():
 
 
 def find_exiftool():
-    for kandidat in (EXIFTOOL_PATH, "exiftool.exe", "exiftool"):
+    # Zuerst ein ausdruecklich konfigurierter Pfad, dann eine mitgelieferte
+    # ExifTool-Kopie (Windows-EXE bzw. neben dem Programm), zuletzt der PATH.
+    kandidaten = [EXIFTOOL_PATH] if EXIFTOOL_PATH else []
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            ordner = Path(meipass)
+            kandidaten.extend([str(ordner / "exiftool.exe"), str(ordner / "exiftool")])
+    ordner = _programm_ordner()
+    kandidaten.extend([str(ordner / "exiftool.exe"), str(ordner / "exiftool")])
+    kandidaten.extend(["exiftool.exe", "exiftool"])
+
+    gesehen = set()
+    for kandidat in kandidaten:
+        if not kandidat or kandidat in gesehen:
+            continue
+        gesehen.add(kandidat)
+        pruefpfad = Path(kandidat)
+        if pruefpfad.is_file() and (os.name == "nt" or os.access(pruefpfad, os.X_OK)):
+            return str(pruefpfad)
         pfad = shutil.which(kandidat)
         if pfad:
             return pfad
@@ -320,12 +339,18 @@ def main():
 
     exiftool_pfad = find_exiftool()
     if not exiftool_pfad:
-        print(
-            "ExifTool wurde nicht gefunden. Von https://exiftool.org laden "
-            "(Windows: 'exiftool(-k).exe' in 'exiftool.exe' umbenennen), "
-            "und entweder in den PATH legen oder EXIFTOOL_PATH oben im "
-            "Skript auf den vollen Pfad setzen."
-        )
+        if getattr(sys, "frozen", False):
+            print(
+                "ExifTool wurde nicht gefunden, obwohl es in dieser EXE enthalten sein sollte. "
+                "Bitte die EXE neu herunterladen."
+            )
+        else:
+            print(
+                "ExifTool wurde nicht gefunden. Von https://exiftool.org laden "
+                "(Windows: 'exiftool(-k).exe' in 'exiftool.exe' umbenennen), "
+                "und entweder in den PATH legen oder EXIFTOOL_PATH oben im "
+                "Skript auf den vollen Pfad setzen."
+            )
         sys.exit(1)
 
     filmlog_url, token = get_config()

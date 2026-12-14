@@ -173,4 +173,5 @@ Bei Belichtungszeit/Blende genügt `{"label":"125"}`.
 ## Sonstiges
 
 | GET | `/healthz` | `{"ok":true}` (ohne Auth) |
-| GET | `/client/download` | ZIP mit Filmlog-Client (Auth nötig) |
+| GET | `/client/download` | ZIP mit Filmlog-Client als Python-Skript (Auth nötig) |
+| GET | `/client/download/windows` | fertige Windows-EXE mit ExifTool (Auth nötig; 404 wenn nicht im Image) |

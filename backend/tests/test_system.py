@@ -4,6 +4,7 @@ import io
 import json
 import os
 import time
+import zipfile
 
 import pytest
 
@@ -111,3 +112,38 @@ def test_tiles_can_be_switched_off(client, monkeypatch):
 
 def test_tiles_need_login(anon):
     assert anon.get("/api/v2/tiles/1/0/0.png").status_code == 401
+
+
+def test_client_downloads(client, monkeypatch, tmp_path):
+    from filmlog.config import get_settings
+    client_dir = tmp_path / "client"
+    bin_dir = client_dir / "bin"
+    bin_dir.mkdir(parents=True)
+    exe_bytes = b"MZ-filmlog-client"
+    exe = bin_dir / "filmlog-client-windows-x86_64.exe"
+    exe.write_bytes(exe_bytes)
+    (client_dir / "filmlog_client.py").write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+    (client_dir / "filmlog-client.config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("FILMLOG_CLIENT_DIR", str(client_dir))
+    get_settings.cache_clear()
+    try:
+        r = client.get("/client/download/windows")
+        assert r.status_code == 200
+        assert r.content == exe_bytes
+        assert "filmlog-client-windows-x86_64.exe" in r.headers["content-disposition"]
+
+        z = client.get("/client/download")
+        assert z.status_code == 200
+        assert "filmlog-client.zip" in z.headers["content-disposition"]
+        with zipfile.ZipFile(io.BytesIO(z.content)) as zf:
+            assert zf.namelist() == ["filmlog_client.py"]
+
+        exe.unlink()
+        get_settings.cache_clear()
+        assert client.get("/client/download/windows").status_code == 404
+    finally:
+        get_settings.cache_clear()
+
+
+def test_client_windows_needs_login(anon):
+    assert anon.get("/client/download/windows").status_code == 401

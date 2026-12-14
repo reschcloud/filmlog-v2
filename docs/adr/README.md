@@ -60,4 +60,5 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0043](0043-material-design-icons.md) | Material Design Icons for the remaining signs; actions stay German verbs. | accepted (supersedes 0024 in part, removes a deviation of 0040) |
 | [0044](0044-compact-detail-row-in-the-capture-form.md) | Collapsed detail row shows only set values as chips, GPS failure as a warning pin. | accepted (supersedes 0031 in part) |
 | [0045](0045-films-list-without-open-rolls.md) | The "Filme" list shows only finished rolls; open rolls stay on the start page. | accepted (supersedes 0032 in part) |
-| [0046](0046-filmlog-client-name-tls-and-exe.md) | Rename to Filmlog-Client, allow a private CA via `ca_certificate`, keep PyInstaller EXE build optional. | accepted (supersedes 0017 in part) |
+| [0046](0046-filmlog-client-name-tls-and-exe.md) | Rename to Filmlog-Client, allow a private CA via `ca_certificate`, keep PyInstaller EXE build optional. | accepted (supersedes 0017 in part; Windows EXE: 0047) |
+| [0047](0047-windows-client-exe-with-exiftool.md) | Build a Windows client EXE with bundled ExifTool in release CI and serve it from the app. | accepted (supersedes 0046 in part) |

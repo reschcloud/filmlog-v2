@@ -21,9 +21,13 @@ SPDX headers; the license texts are in `LICENSES/`.
 - **OpenStreetMap tiles** (© OpenStreetMap contributors, data under ODbL 1.0): the server
   fetches them for the stats map and caches them under `data/cache/tiles` (ADR-0041); the
   attribution is shown on the map. Off with `FILMLOG_MAP_TILES=false`.
-- **ExifTool** is not distributed with Filmlog. The optional client
-  `client/filmlog_client.py` expects a separately installed ExifTool
-  (<https://exiftool.org>, Artistic License or GPL).
+- **ExifTool** is not part of the server image. The Windows client executable
+  (`filmlog-client-windows-x86_64.exe`, built by the release workflow from the
+  official ExifTool 13.68 Windows package) bundles ExifTool and its Perl runtime;
+  the package's license files (`exiftool_files/LICENSE`,
+  `exiftool_files/Licenses_Strawberry_Perl.zip`) are included inside the
+  executable. The Python fallback `client/filmlog_client.py` expects a separately
+  installed ExifTool (<https://exiftool.org>, Artistic License or GPL).
 
 ## Build and installed dependencies
 
