@@ -62,4 +62,5 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0045](0045-films-list-without-open-rolls.md) | The "Filme" list shows only finished rolls; open rolls stay on the start page. | superseded by 0048 |
 | [0046](0046-filmlog-client-name-tls-and-exe.md) | Rename to Filmlog-Client, allow a private CA via `ca_certificate`, keep PyInstaller EXE build optional. | accepted (supersedes 0017 in part; Windows EXE: 0047) |
 | [0047](0047-windows-client-exe-with-exiftool.md) | Build a Windows client EXE with bundled ExifTool in release CI and serve it from the app. | accepted (supersedes 0046 in part) |
-| [0048](0048-open-rolls-in-list-and-editable-frames.md) | Open rolls return to the film list; all non-archived rolls allow frame insert/duplicate/delete. | accepted (supersedes 0045) |
+| [0048](0048-open-rolls-in-list-and-editable-frames.md) | Open rolls return to the film list; all non-archived rolls allow frame insert/duplicate/delete. | accepted (supersedes 0045; filter: 0049) |
+| [0049](0049-roll-list-status-filters.md) | Film list filters Offen / Entwickelt / Archiviert as independent toggles, open and developed active by default. | accepted |

@@ -3,7 +3,7 @@
 
 import { api, errMsg } from "../api";
 import { formatDate } from "../lib/dates";
-import { qs, setErrorState, setLoading, toast } from "../lib/dom";
+import { qs, qsa, setErrorState, setLoading, toast } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { navigate } from "../lib/nav";
 import { NEXT, PREV, STATUS_DATE_LABEL } from "../lib/rollStatus";
@@ -12,7 +12,16 @@ import type { ViewContext } from "../lib/view";
 import type { Roll, RollStatus } from "../types";
 import { icon } from "../lib/icons";
 
-let showArchived = false;
+type FilterKey = "offen" | "entwickelt" | "archiviert";
+
+const filters: Record<FilterKey, boolean> = { offen: true, entwickelt: true, archiviert: false };
+
+const FILTER_OPTIONS: { key: FilterKey; label: string; statuses: RollStatus[] }[] = [
+  // „Offen“ umfasst auch abgeschlossene, aber noch nicht entwickelte Filme; „Entwickelt“ auch gescannte.
+  { key: "offen", label: "Offen", statuses: ["offen", "abgeschlossen"] },
+  { key: "entwickelt", label: "Entwickelt", statuses: ["entwickelt", "gescannt"] },
+  { key: "archiviert", label: "Archiviert", statuses: ["archiviert"] },
+];
 
 function rowHtml(r: Roll): string {
   const next = NEXT[r.status];
@@ -45,17 +54,21 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
   const { el } = ctx;
   el.innerHTML = `
     <h1 class="view-title">Filme</h1>
-    <label class="archiv-toggle filter-sticky">
-      <input type="checkbox" id="archivCheckbox"${showArchived ? " checked" : ""}>
-      Archivierte anzeigen
-    </label>
+    <div class="roll-filters filter-sticky" role="group" aria-label="Filme filtern">
+      ${FILTER_OPTIONS.map(
+        (o) => `<label class="filter-option"><input type="checkbox" data-filter="${o.key}"${
+          filters[o.key] ? " checked" : ""
+        }>${escapeHtml(o.label)}</label>`,
+      ).join("")}
+    </div>
     <div id="rollList"></div>`;
   const list = qs(el, "#rollList");
-  const toggle = qs<HTMLInputElement>(el, "#archivCheckbox");
-  toggle.onchange = () => {
-    showArchived = toggle.checked;
-    void load();
-  };
+  qsa<HTMLInputElement>(el, "input[data-filter]").forEach((input) => {
+    input.onchange = () => {
+      filters[input.dataset.filter as FilterKey] = input.checked;
+      void load();
+    };
+  });
 
   let rolls: Roll[] = [];
 
@@ -68,7 +81,7 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
       group("Entwickelt", by("entwickelt")) +
       group("Gescannt", by("gescannt"));
     const arch = by("archiviert");
-    if (showArchived && arch.length) {
+    if (filters.archiviert && arch.length) {
       const perYear = new Map<string, Roll[]>();
       for (const r of arch) {
         const y = (r.archived_at || r.completed_at || r.created_at || "").slice(0, 4) || "Unbekannt";
@@ -79,16 +92,27 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
         html += `<p class="dashboard-label dashboard-label-jahr">${escapeHtml(y)}</p><div class="download-list">${(perYear.get(y) ?? []).map(rowHtml).join("")}</div>`;
       }
     }
+    const anyFilter = FILTER_OPTIONS.some((o) => filters[o.key]);
     list.innerHTML =
       html ||
-      `<p class="empty-state">Noch keine Filme. <a class="text-link" href="#neuer-film">Neuen Film anlegen</a>.</p>`;
+      (anyFilter
+        ? `<p class="empty-state">${
+            rolls.length
+              ? "Keine Filme für die gewählten Filter."
+              : `Noch keine Filme. <a class="text-link" href="#neuer-film">Neuen Film anlegen</a>.`
+          }</p>`
+        : `<p class="empty-state">Bitte mindestens einen Filter auswählen.</p>`);
   }
 
   async function load(): Promise<void> {
     if (!list.childElementCount) setLoading(list);
+    const statuses = FILTER_OPTIONS.filter((o) => filters[o.key]).flatMap((o) => o.statuses);
+    if (!statuses.length) {
+      rolls = [];
+      if (ctx.alive()) paint();
+      return;
+    }
     try {
-      const statuses = ["offen", "abgeschlossen", "entwickelt", "gescannt"];
-      if (showArchived) statuses.push("archiviert");
       rolls = await api.get<Roll[]>(`/api/v2/rolls?status=${statuses.join(",")}`);
       if (ctx.alive()) paint();
     } catch (e) {

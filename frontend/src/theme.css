@@ -518,8 +518,8 @@
   color: var(--paper);
   border-color: rgba(241, 236, 226, 0.12);
 }
-.theme .archiv-toggle { font-size: var(--medium); color: var(--muted); }
-.theme .archiv-toggle input {
+.theme .filter-option { font-size: var(--medium); color: var(--muted); }
+.theme .filter-option input {
   appearance: none;
   -webkit-appearance: none;
   width: 24px;
@@ -532,11 +532,11 @@
   flex-shrink: 0;
   cursor: pointer;
 }
-.theme .archiv-toggle input:checked {
+.theme .filter-option input:checked {
   background: var(--amber);
   border-color: var(--amber);
 }
-.theme .archiv-toggle input:checked::after {
+.theme .filter-option input:checked::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1387,7 +1387,7 @@
     letter-spacing: 0;
   }
   .theme .eintrag-klickbar:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-  .theme .archiv-toggle.filter-sticky,
+  .theme .roll-filters.filter-sticky,
   .theme .stats-filter.filter-sticky {
     margin-inline: calc(-1 * var(--phone-gutter));
     padding-inline: var(--phone-gutter);

@@ -529,7 +529,15 @@ body {
   margin: 0;
 }
 
-.archiv-toggle {
+.roll-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  background: var(--bg);
+  padding: 6px 0;
+}
+.filter-option {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -539,7 +547,7 @@ body {
   color: var(--muted);
   cursor: pointer;
 }
-.archiv-toggle input { accent-color: var(--amber); cursor: pointer; }
+.filter-option input { accent-color: var(--amber); cursor: pointer; }
 
 .uhrzeit-row {
   display: flex;
@@ -893,10 +901,7 @@ button, .anzahl-btn, .add-btn {
   gap: 8px;
   margin: 4px 0 18px;
 }
-.archiv-toggle.filter-sticky {
-  background: var(--bg);
-  padding: 6px 0;
-}
+
 .stats-tab {
   flex: 1;
   min-height: 44px;
