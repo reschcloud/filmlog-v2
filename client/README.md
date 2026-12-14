@@ -1,4 +1,4 @@
-# Filmlog → ExifTool
+# Filmlog-Client
 
 Teil von Filmlog, lizenziert unter der EUPL-1.2 (siehe `../LICENSE`). ExifTool selbst wird nicht
 mitgeliefert und muss separat installiert werden.
@@ -25,23 +25,47 @@ für den ganzen Ordner.
    funktionieren) — sonst `EXIFTOOL_PATH` oben im Skript auf den vollen
    Pfad setzen.
 4. **Filmlog-Server (v2) erreichbar** und ein **API-Token**: in Filmlog unter
-   *Einstellungen → API-Tokens* anlegen. Das Zertifikat wird geprüft; nur bei
-   einem selbstsignierten Zertifikat in der Config `"verify_ssl": false` setzen.
+   *Einstellungen → API-Tokens* anlegen. Das Zertifikat wird geprüft. Nutzt der
+   Server eine eigene/private Zertifizierungsstelle (z. B. `resch.cloud ROOT CA`),
+   gibt es zwei Möglichkeiten:
+   - Empfohlen: deren Root-Zertifikat als PEM-Datei bereitstellen und in der Config
+     `"ca_certificate": "pfad/zur/root-ca.pem"` eintragen (relative Pfade gelten ab
+     dem Config-Ordner).
+   - Alternativ die Prüfung komplett per Config abschalten:
+     `"verify_ssl": false`. Dann ist die Verbindung nicht mehr gegen
+     Man-in-the-Middle geschützt; nur in vertrauenswürdigen Netzen verwenden.
 
 ## Ausführen
 
 ```bash
-python3 filmlog_exif_writer.py
+python3 filmlog_client.py
 ```
 
-(unter Windows: `python filmlog_exif_writer.py`)
+(unter Windows: `python filmlog_client.py`)
+
+## Als EXE bauen (Windows, optional)
+
+Der Client lässt sich mit [PyInstaller](https://pyinstaller.org) als eigenständige
+`filmlog-client.exe` bauen; Python muss auf dem Zielrechner dann nicht installiert sein.
+Gebaut wird auf Windows:
+
+```powershell
+pip install -r requirements.txt pyinstaller
+pyinstaller --onefile --console --name filmlog-client filmlog_client.py
+```
+
+Die EXE liegt danach unter `dist\filmlog-client.exe`. Die Konfigurationsdatei
+`filmlog-client.config.json` wird neben der EXE abgelegt (nicht daneben, wenn sie im
+aktuellen Ordner gestartet wird). ExifTool wird weiterhin separat benötigt und muss
+im `PATH` liegen.
 
 ## Ablauf
 
 1. Beim ersten Start nach der Filmlog-Server-URL (z. B.
    `https://filmlog.example.org`) und dem API-Token fragen — beides wird in
-   `filmlog-exif-writer.config.json` neben dem Skript gespeichert. Ist das
-   Token ungültig/widerrufen, wird es beim nächsten Start neu abgefragt.
+   `filmlog-client.config.json` neben dem Skript bzw. der EXE gespeichert. Ist das
+   Token ungültig/widerrufen, wird es beim nächsten Start neu abgefragt. Eine alte
+   `filmlog-exif-writer.config.json` wird beim ersten Start automatisch übernommen.
 2. Lädt alle **entwickelten bzw. gescannten, nicht archivierten** Filme und
    zeigt sie zur Auswahl.
 3. Zeigt alle Aufnahmen des gewählten Films zur Kontrolle (Motiv, Datum,
@@ -55,7 +79,7 @@ python3 filmlog_exif_writer.py
    Kontrolle.
 7. Erst nach ausdrücklicher Bestätigung: schreibt die Metadaten Datei für
    Datei mit `-overwrite_original` (keine `*_original`-Backups).
-8. Protokolliert jede geschriebene Datei in `filmlog-exif-log.txt` im
+8. Protokolliert jede geschriebene Datei in `filmlog-client-log.txt` im
    Zielordner.
 9. Markiert den Film auf Wunsch als **gescannt** oder **archiviert**.
 

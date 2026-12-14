@@ -54,7 +54,7 @@ geht etwas schief, führt `./setup.sh rollback` zur vorigen Version samt Daten z
 - Statusmodell offen → abgeschlossen → entwickelt → gescannt → archiviert, mit Hinweisen auf der Startseite.
 - Volltextsuche, Statistik mit Karte der Aufnahmeorte.
 - Import aus Filmlog v1 (YAML), JSON-Export, SQLite-Backup in der App.
-- EXIF-Writer: `client/filmlog_exif_writer.py` schreibt die Aufnahmedaten per ExifTool in gescannte Bilder
+- Filmlog-Client: `client/filmlog_client.py` schreibt die Aufnahmedaten per ExifTool in gescannte Bilder
   (siehe [client/README.md](client/README.md)); er meldet sich mit einem API-Token an (Einstellungen →
   API-Tokens) und ist in der App als ZIP herunterladbar.
 

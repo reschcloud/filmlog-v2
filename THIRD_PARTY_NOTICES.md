@@ -22,7 +22,7 @@ SPDX headers; the license texts are in `LICENSES/`.
   fetches them for the stats map and caches them under `data/cache/tiles` (ADR-0041); the
   attribution is shown on the map. Off with `FILMLOG_MAP_TILES=false`.
 - **ExifTool** is not distributed with Filmlog. The optional client
-  `client/filmlog_exif_writer.py` expects a separately installed ExifTool
+  `client/filmlog_client.py` expects a separately installed ExifTool
   (<https://exiftool.org>, Artistic License or GPL).
 
 ## Build and installed dependencies

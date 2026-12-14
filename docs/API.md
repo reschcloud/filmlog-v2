@@ -20,7 +20,7 @@ Basis: alle JSON-Endpunkte unter `/api/v2`, Auth unter `/auth`. Zeitstempel ISO-
 | POST | `/auth/logout` | – | `{"ok": true}` |
 | POST | `/auth/password` | – | entfernt: immer `410` mit Hinweis; das Passwort kommt aus `FILMLOG_ADMIN_PASSWORD` (ADR-0036) |
 
-### API-Tokens (für den EXIF-Client)
+### API-Tokens (für den Filmlog-Client)
 | GET | `/api/v2/tokens` | – | `[{"id","name","created_at","last_used_at"}]` |
 | POST | `/api/v2/tokens` | `{"name"}` | `{"id","name","token","created_at"}` – `token` nur hier einmalig im Klartext |
 | DELETE | `/api/v2/tokens/{id}` | – | `{"ok": true}` |
@@ -173,4 +173,4 @@ Bei Belichtungszeit/Blende genügt `{"label":"125"}`.
 ## Sonstiges
 
 | GET | `/healthz` | `{"ok":true}` (ohne Auth) |
-| GET | `/client/download` | ZIP mit EXIF-Writer (Auth nötig) |
+| GET | `/client/download` | ZIP mit Filmlog-Client (Auth nötig) |

@@ -133,4 +133,4 @@ def client_download():
             if p.is_file() and not p.name.endswith(".config.json"):
                 zf.write(p, arcname=p.name)
     return Response(buf.getvalue(), media_type="application/zip",
-                    headers={"Content-Disposition": 'attachment; filename="filmlog-exif-writer.zip"'})
+                    headers={"Content-Disposition": 'attachment; filename="filmlog-client.zip"'})

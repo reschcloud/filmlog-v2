@@ -67,7 +67,7 @@ export function renderSettings(ctx: ViewContext): void {
       </div>
     </div>
 
-    <p class="dashboard-label">API-Tokens (EXIF-Client)</p>
+    <p class="dashboard-label">API-Tokens (Filmlog-Client)</p>
     <div class="card" id="tokenCard">
       <div id="tokenList"><p class="empty-state">Wird geladen …</p></div>
       <form id="tokenForm" class="inline-form">
@@ -75,7 +75,7 @@ export function renderSettings(ctx: ViewContext): void {
         <button type="submit" class="btn-primary">Anlegen</button>
       </form>
       <div id="tokenNew"></div>
-      <a class="btn-link" href="/client/download" download>EXIF-Client herunterladen</a>
+      <a class="btn-link" href="/client/download" download>Filmlog-Client herunterladen</a>
     </div>
 
     <p class="dashboard-label">Import aus Filmlog v1</p>

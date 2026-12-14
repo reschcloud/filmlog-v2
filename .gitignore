@@ -6,6 +6,7 @@
 *.key
 *.p12
 *.pfx
+client/filmlog-client.config.json
 client/filmlog-exif-writer.config.json
 
 # Runtime data and backups – may contain personal data.

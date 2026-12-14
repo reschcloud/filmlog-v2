@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Michael Resch
 # SPDX-License-Identifier: EUPL-1.2
 """
-Filmlog -> ExifTool
+Filmlog-Client
 
 Interaktives Kommandozeilen-Skript (kein GUI, os-neutral): liest einen
 abgeschlossenen Film aus Filmlog und schreibt die Daten jeder einzelnen
@@ -19,7 +19,7 @@ Ablauf:
   5. Zeigt die geplante Zuordnung Dateiname -> Motiv zur Bestaetigung.
   6. Schreibt erst nach expliziter Bestaetigung die Metadaten, Datei fuer
      Datei, mit -overwrite_original (keine *_original-Backups).
-  7. Protokolliert jede geschriebene Datei in filmlog-exif-log.txt im
+  7. Protokolliert jede geschriebene Datei in filmlog-client-log.txt im
      Zielordner.
   8. Markiert den Film auf Wunsch als gescannt oder archiviert.
 """
@@ -41,10 +41,13 @@ except ImportError:
     print("Das Paket 'requests' fehlt. Installieren mit:\n  pip install requests")
     sys.exit(1)
 
-# Zertifikatspruefung ist an. Nur bei selbstsigniertem Zertifikat in der
-# Config-Datei "verify_ssl": false setzen (kein Schutz mehr gegen
+# Zertifikatspruefung ist an. Nutzt der Server eine eigene/private
+# Zertifizierungsstelle, in der Config-Datei "ca_certificate" auf das
+# Root-Zertifikat (PEM) setzen. Nur als Notloesung bei selbstsigniertem
+# Zertifikat "verify_ssl": false setzen (kein Schutz mehr gegen
 # Man-in-the-Middle).
 VERIFY_SSL = True
+CA_CERTIFICATE = None
 
 # ---------- Konfiguration ----------
 
@@ -56,12 +59,26 @@ EXIFTOOL_PATH = "exiftool"
 # Bild-Dateiendungen, die beruecksichtigt werden.
 IMAGE_EXTENSIONS = {".tif", ".tiff", ".jpg", ".jpeg", ".png", ".dng", ".arw"}
 
-CONFIG_PATH = Path(__file__).resolve().parent / "filmlog-exif-writer.config.json"
+def _programm_ordner():
+    """Neben dem Skript bzw. neben der gebauten EXE (PyInstaller)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
+CONFIG_PATH = _programm_ordner() / "filmlog-client.config.json"
+LEGACY_CONFIG_PATH = _programm_ordner() / "filmlog-exif-writer.config.json"
 
 
 # ---------- Hilfsfunktionen: Setup ----------
 
 def load_config():
+    if not CONFIG_PATH.exists() and LEGACY_CONFIG_PATH.exists():
+        try:
+            LEGACY_CONFIG_PATH.replace(CONFIG_PATH)
+            print(f"Bisherige Konfiguration nach {CONFIG_PATH.name} uebernommen.")
+        except OSError:
+            pass
     if CONFIG_PATH.exists():
         try:
             return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -76,7 +93,7 @@ def save_config(config):
 
 def get_config():
     """Server-URL und API-Token aus der Config, fehlende Werte werden abgefragt und gespeichert."""
-    global VERIFY_SSL
+    global VERIFY_SSL, CA_CERTIFICATE
     config = load_config()
     geaendert = False
 
@@ -96,6 +113,16 @@ def get_config():
     if config.get("verify_ssl") is False:
         VERIFY_SSL = False
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    else:
+        ca = (config.get("ca_certificate") or "").strip()
+        if ca:
+            pfad = Path(ca).expanduser()
+            if not pfad.is_absolute():
+                pfad = CONFIG_PATH.parent / pfad
+            if not pfad.is_file():
+                print(f"CA-Zertifikat nicht gefunden: {pfad}")
+                sys.exit(1)
+            CA_CERTIFICATE = pfad
 
     if geaendert:
         config.update({"filmlog_url": url, "api_token": token})
@@ -123,7 +150,19 @@ class Api:
         self.base_url = base_url
         self.session = requests.Session()
         self.session.headers["Authorization"] = f"Bearer {token}"
-        self.session.verify = VERIFY_SSL
+        if not VERIFY_SSL:
+            self.session.verify = False
+        elif CA_CERTIFICATE is not None:
+            self.session.verify = str(CA_CERTIFICATE)
+
+    def _ssl_hinweis(self):
+        print(
+            f"TLS-Zertifikat von {self.base_url} konnte nicht geprueft werden.\n"
+            "Nutzt der Server eine eigene/private Zertifizierungsstelle, trage deren "
+            f"Root-Zertifikat (PEM) in {CONFIG_PATH.name} als \"ca_certificate\" ein "
+            "(relativer Pfad gilt ab dem Config-Ordner). Nur als Notloesung: "
+            "\"verify_ssl\": false."
+        )
 
     def _request(self, methode, pfad, **kwargs):
         url = f"{self.base_url}{pfad}"
@@ -138,6 +177,10 @@ class Api:
     def get(self, pfad):
         try:
             return self._request("GET", pfad)
+        except requests.exceptions.SSLError as err:
+            self._ssl_hinweis()
+            print(f"Filmlog-Anfrage an {self.base_url}{pfad} fehlgeschlagen: {err}")
+            sys.exit(1)
         except requests.RequestException as err:
             print(f"Filmlog-Anfrage an {self.base_url}{pfad} fehlgeschlagen: {err}")
             sys.exit(1)
@@ -145,6 +188,10 @@ class Api:
     def post(self, pfad, daten):
         try:
             return self._request("POST", pfad, json=daten)
+        except requests.exceptions.SSLError as err:
+            self._ssl_hinweis()
+            print(f"Filmlog-Anfrage an {self.base_url}{pfad} fehlgeschlagen: {err}")
+            return None
         except requests.RequestException as err:
             print(f"Filmlog-Anfrage an {self.base_url}{pfad} fehlgeschlagen: {err}")
             return None
@@ -269,7 +316,7 @@ def exif_args_fuer_aufnahme(film, a, brennweiten):
 # ---------- Ablauf ----------
 
 def main():
-    print("=== Filmlog -> ExifTool ===\n")
+    print("=== Filmlog-Client -> ExifTool ===\n")
 
     exiftool_pfad = find_exiftool()
     if not exiftool_pfad:
@@ -404,7 +451,7 @@ def main():
         return
 
     # --- Schreiben ---
-    log_pfad = ordner / "filmlog-exif-log.txt"
+    log_pfad = ordner / "filmlog-client-log.txt"
     erfolge = 0
     fehler = 0
 

@@ -31,7 +31,7 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0014](0014-hash-routing.md) | Hash-Routing (`#film/42/5`) ohne Server-Routen; Deep-Links und Zurück-Button bleiben einfach. | Accepted |
 | [0015](0015-feld-ui-und-navigation.md) | Field-first-UI: untere Navigation, Aufnahme-Modus, 44-px-Ziele, Details einklappen, Minimalismus. | Accepted |
 | [0016](0016-suche-paginierung.md) | Suche mit Offsets/Limits und `*_has_more`; Frontend lädt explizit nach. | Accepted |
-| [0017](0017-exif-client.md) | ExifTool-Client ist eigenständig, nutzt `/api/v2` mit Bearer-Token und wird als ZIP verteilt. | Accepted |
+| [0017](0017-exif-client.md) | ExifTool-Client ist eigenständig, nutzt `/api/v2` mit Bearer-Token und wird als ZIP verteilt. | Accepted (Name, TLS-Config, optionale EXE: 0046) |
 | [0018](0018-tests-und-qualitaet.md) | Tests gegen temporäre SQLite, Backend `pytest`/`ruff`, Frontend `tsc`/`vite`, CI für beides. | Accepted |
 | [0019](0019-normalisierter-katalog.md) | Kameras, Objektive, Filmstocks, Zeiten und Blenden sind normalisierte Katalog-Entitäten; Archiv statt Löschen. | Accepted |
 | [0020](0020-frontend-daten-cache.md) | Nur Katalog/Dashboard/Vorschläge werden gecacht; Listen, Details, Suche und Stats bleiben live. | Accepted |
@@ -60,3 +60,4 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0043](0043-material-design-icons.md) | Material Design Icons for the remaining signs; actions stay German verbs. | accepted (supersedes 0024 in part, removes a deviation of 0040) |
 | [0044](0044-compact-detail-row-in-the-capture-form.md) | Collapsed detail row shows only set values as chips, GPS failure as a warning pin. | accepted (supersedes 0031 in part) |
 | [0045](0045-films-list-without-open-rolls.md) | The "Filme" list shows only finished rolls; open rolls stay on the start page. | accepted (supersedes 0032 in part) |
+| [0046](0046-filmlog-client-name-tls-and-exe.md) | Rename to Filmlog-Client, allow a private CA via `ca_certificate`, keep PyInstaller EXE build optional. | accepted (supersedes 0017 in part) |

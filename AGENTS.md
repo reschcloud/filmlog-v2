@@ -64,7 +64,8 @@ Node is often not installed on the development machine; build in a container ins
   (map tile proxy, ADR-0041), `routers/*`.
 - `frontend/` – Vite + TypeScript, hash routes (`#film/42/5`), one file per view in
   `src/views/`. Built in the Docker build and served by the backend.
-- `client/` – standalone ExifTool client (uses `/api/v2` with a bearer token).
+- `client/` – standalone Filmlog client that writes EXIF via ExifTool (uses `/api/v2` with a bearer
+  token).
 - `docs/API.md` – the binding API contract (ADR-0005). On every API change update it **and**
   `frontend/src/types.ts`.
 - Operation: `compose.yaml` (service `app`), `.env.example`, `setup.sh` (template script of the

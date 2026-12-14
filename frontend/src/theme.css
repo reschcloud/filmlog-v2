@@ -1110,6 +1110,39 @@
 /* Token-Formular: Eingabe behält ihre Breite, Button nur so breit wie nötig. */
 .theme .inline-form .btn-primary { width: auto; padding-left: 20px; padding-right: 20px; }
 
+/* API-Tokens stehen in einer hellen Kartenfläche: Zeilen und Token-Panel bleiben
+   deshalb auch im Dunkel-Modus hell mit dunkler Schrift statt dunkel auf hell. */
+.theme #tokenCard .cat-row {
+  background: #fffdf8;
+  color: var(--ink);
+  border: 1px solid #d6cdbd;
+  cursor: default;
+}
+.theme #tokenCard .cat-title { color: var(--ink); }
+.theme #tokenCard .cat-sub { color: var(--ink-soft); }
+.theme #tokenCard .status-btn-danger { color: var(--red-dim); border-color: var(--red-dim); }
+.theme[data-theme="light"] #tokenCard .cat-row { background: var(--bg-soft); border-color: rgba(26, 22, 17, 0.08); }
+.theme #tokenNew .result-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--paper-dim);
+  color: var(--ink);
+  border: 1px solid rgba(26, 22, 17, 0.14);
+}
+.theme #tokenNew .result-card .stamp {
+  margin-bottom: 0;
+  font-family: var(--font-mono);
+  font-size: var(--large);
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.theme #tokenNew .result-card .field-note { margin: 0; color: var(--ink-soft); }
+.theme #tokenNew .inline-form { width: 100%; }
+
 /* „Neu“ neben Auswahlfeldern in der UI-Schrift wie alle anderen Aktionen. */
 .theme .add-btn { font-family: var(--font-mono); font-weight: 600; color: var(--ink); }
 
@@ -1325,6 +1358,8 @@
   .theme .card textarea { resize: none; }
   .theme .result-card { padding: 12px 14px; border-radius: 12px; }
   .theme .result-card .stamp { font-size: 22px; letter-spacing: 0; }
+  .theme #tokenNew .result-card { padding: 12px 14px; }
+  .theme #tokenNew .result-card .stamp { font-size: var(--large); }
   .theme .stats-gesamt span { font-size: 26px; }
   .theme .detail-csv-btn { height: 44px; min-height: 44px; }
   .theme .hint { min-height: 44px; }
