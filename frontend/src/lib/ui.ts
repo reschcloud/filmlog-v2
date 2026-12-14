@@ -101,6 +101,44 @@ export function locationHtml(
   return "";
 }
 
+export interface CaptureSummaryValues {
+  shutter?: string | null;
+  aperture?: string | null;
+  lens?: string | null;
+  place?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+  /** GPS-Abfrage ist gescheitert: der Pin wird dann als Warnung gezeigt. */
+  gpsFailed?: boolean;
+}
+
+/**
+ * Chips für die eingeklappte Detailzeile des Aufnahmeformulars (ADR-0031, ADR-0044): nur gesetzte
+ * Werte, Datum/Uhrzeit und das Wort „Details“ stehen dort nicht mehr. Ein leerer Rückgabewert lässt
+ * die Zeile „Details“ als einziges Aufklapp-Ziel stehen.
+ */
+export function captureSummaryChips(v: CaptureSummaryValues): string {
+  const text = (value: string) => `<span class="detail-chip-text">${escapeHtml(value)}</span>`;
+  const chips: string[] = [];
+  if (v.shutter) chips.push(`<span class="detail-chip">${text(v.shutter)}</span>`);
+  if (v.aperture) chips.push(`<span class="detail-chip">${text(v.aperture)}</span>`);
+  if (v.lens) chips.push(`<span class="detail-chip">${text(v.lens)}</span>`);
+  const place = (v.place ?? "").trim();
+  const placeName = place && !isCoordinateText(place) ? place : "";
+  if (v.gpsFailed) {
+    chips.push(
+      `<span class="detail-chip detail-chip-warn">${pinIconHtml("Kein Standort gefunden")}${
+        placeName ? text(placeName) : ""
+      }</span>`,
+    );
+  } else if (placeName) {
+    chips.push(`<span class="detail-chip">${pinIconHtml()}${text(placeName)}</span>`);
+  } else if (place || (typeof v.lat === "number" && typeof v.lon === "number")) {
+    chips.push(`<span class="detail-chip">${pinIconHtml()}</span>`);
+  }
+  return chips.join("");
+}
+
 /** Meta-Zeile einer Aufnahme: nur gesetzte Werte, Koordinaten als Pin. */
 export function frameMetaHtml(f: Frame): string {
   return [

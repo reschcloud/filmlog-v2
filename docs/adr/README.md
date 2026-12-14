@@ -45,8 +45,8 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0028](0028-iphone-grundregeln.md) | iPhone-Grundregeln: Hover nur für Zeiger, :active-Feedback, helle Controls auf Karten, Tastatur nur auf Absicht. | Accepted |
 | [0029](0029-aufnahme-ohne-layoutspruenge.md) | Aufnahme ohne Layout-Sprünge: fester Platz für Nachgeladenes, Leiste mit konstanter Höhe, Meldungen als Toast. | Accepted (Speicherleiste: 0031) |
 | [0030](0030-kompaktes-handy-layout.md) | Kompaktes Handy-Layout, Speicherbutton beim neuen Film im Formularfluss, nach einer Aufnahme zurück zu Start. | Accepted |
-| [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“) |
-| [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste) |
+| [0031](0031-aufnahme-im-formularfluss.md) | Aufnahme ohne Filmauswahl und ohne feste Speicherleiste; eine Detailzeile mit Datum/Uhrzeit. | Accepted (ersetzt ADR-0029 „Speicherleiste“; Detailzeile: 0044) |
+| [0032](0032-filmliste-oeffnet-details.md) | Filmliste öffnet Details; Startseite bleibt Aufnahme. Volle Filme lassen sich dort abschließen. | Accepted (ersetzt ADR-0001 für die Filmliste; offene Filme: 0045) |
 | [0033](0033-manueller-offline-modus.md) | Manueller Offline-Modus im Header, ehrlicher Status über `/healthz`, Aufnahmen gehen sofort in die Queue. | Accepted |
 | [0034](0034-pwa-update-und-release-hinweis.md) | PWA-Reload nur im sicheren Moment; GitHub-Release-Hinweis unter „Mehr“ mit 24-h-Cache. | Accepted (ergänzt ADR-0010; Abruf des Hinweises: 0039) |
 | [0035](0035-lizenz-eupl-1.2.md) | Projektlizenz EUPL-1.2; Drittlizenztexte und Lizenzseite werden mit der App ausgeliefert. | Accepted |
@@ -58,3 +58,5 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0041](0041-map-tiles-through-the-server.md) | Map tiles through the server; the browser loads nothing from third parties. | accepted |
 | [0042](0042-reschcloud-standard.md) | Follow the reschcloud project standard 1.0, with recorded deviations. | accepted |
 | [0043](0043-material-design-icons.md) | Material Design Icons for the remaining signs; actions stay German verbs. | accepted (supersedes 0024 in part, removes a deviation of 0040) |
+| [0044](0044-compact-detail-row-in-the-capture-form.md) | Collapsed detail row shows only set values as chips, GPS failure as a warning pin. | accepted (supersedes 0031 in part) |
+| [0045](0045-films-list-without-open-rolls.md) | The "Filme" list shows only finished rolls; open rolls stay on the start page. | accepted (supersedes 0032 in part) |

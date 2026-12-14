@@ -3,7 +3,7 @@
 
 import { api, errMsg } from "../api";
 import { getCatalog } from "../lib/data";
-import { formatDate, nowTimeStr, todayStr } from "../lib/dates";
+import { nowTimeStr, todayStr } from "../lib/dates";
 import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
 import { optionsHtml, qs, qsa, setErrorState, setLoading, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
@@ -11,7 +11,7 @@ import { navigate } from "../lib/nav";
 import { uuid } from "../lib/ids";
 import { listQueue, removeQueued, type QueueItem } from "../lib/queue";
 import { NEXT } from "../lib/rollStatus";
-import { expiryPillHtml, filmWithTypeHtml, frameMetaHtml, locationHtml, STATUS_LABELS } from "../lib/ui";
+import { captureSummaryChips, expiryPillHtml, filmWithTypeHtml, frameMetaHtml, STATUS_LABELS } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, Frame, RollDetail } from "../types";
 import { icon } from "../lib/icons";
@@ -538,21 +538,22 @@ export async function renderRollDetail(ctx: ViewContext): Promise<void> {
         location_text: val("location_text"),
       };
     };
-    // Zusammenfassung wie im Aufnahmeformular: Datum/Uhrzeit und gesetzte Werte, höchstens zwei Zeilen.
+    // Zusammenfassung wie im Aufnahmeformular (ADR-0031, ADR-0044): nur gesetzte Werte als Chips.
     const updateSummary = () => {
       const f = form.elements;
       const val = (n: string) => (f.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
-      const parts: string[] = [];
-      parts.push(val("date") && val("time") ? `${formatDate(val("date"))} · ${val("time")}` : "Datum/Uhrzeit fehlen");
-      if (val("shutter")) parts.push(escapeHtml(val("shutter")));
-      if (val("aperture")) parts.push(escapeHtml(val("aperture")));
       const lens = f.namedItem("lens") as HTMLSelectElement;
-      if (lens.value) parts.push(escapeHtml(lens.selectedOptions[0]?.textContent ?? "Objektiv"));
-      if ((f.namedItem("flash") as HTMLInputElement).checked) parts.push("Blitz");
-      const place = val("location_text").trim();
-      if (place) parts.push(locationHtml(place, null, null));
+      const chips = captureSummaryChips({
+        shutter: val("shutter"),
+        aperture: val("aperture"),
+        lens: lens.value ? (lens.selectedOptions[0]?.textContent ?? "") : "",
+        place: val("location_text"),
+      });
       const summary = form.querySelector<HTMLElement>('[data-role="details-summary"]');
-      if (summary) summary.innerHTML = `<span class="details-label">Details</span><span class="details-sum">${parts.join(" · ")}</span>`;
+      if (summary) {
+        summary.classList.toggle("has-values", !!chips);
+        summary.innerHTML = `<span class="details-label">Details</span><span class="details-values">${chips}</span>`;
+      }
     };
     const persistDraft = () => {
       formDirty = true;

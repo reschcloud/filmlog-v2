@@ -129,7 +129,7 @@
   padding-bottom: 0;
 }
 .theme .bottom-nav a {
-  min-height: calc(64px + var(--nav-bottom-pad));
+  min-height: calc(72px + var(--nav-bottom-pad));
   padding: 6px 4px calc(6px + var(--nav-bottom-pad));
   font-family: var(--font-mono);
   font-size: var(--medium);
@@ -151,8 +151,8 @@
   color: var(--paper);
   font-size: var(--small);
 }
-.theme .nav-visible #app { padding-bottom: calc(80px + var(--nav-bottom-pad)); }
-.theme .nav-visible .toasts { bottom: calc(72px + var(--nav-bottom-pad)); }
+.theme .nav-visible #app { padding-bottom: calc(88px + var(--nav-bottom-pad)); }
+.theme .nav-visible .toasts { bottom: calc(80px + var(--nav-bottom-pad)); }
 
 /* ---- Grundflächen ---- */
 .theme #app {
@@ -812,25 +812,54 @@
 .theme .place-chips .chip { min-height: 44px; padding: 6px 12px; font-size: var(--small); }
 .theme .place-chips .field-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Zusammenfassung nur zugeklappt; aufgeklappt stehen die Werte in den Feldern. */
+/* Zusammenfassung nur zugeklappt; aufgeklappt stehen die Werte in den Feldern. Zugeklappt zeigen
+   nur die Chips der gesetzten Werte; „Details“ bleibt, wenn es nichts zu zeigen gibt (ADR-0044). */
 .theme .frame-details summary { gap: 0; }
-.theme .details-sum {
+.theme .details-values {
   flex: 1;
   min-width: 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.theme .details-sum::before { content: "·"; margin: 0 0.4em; }
-.theme .details-sum { overflow-wrap: anywhere; }
-.theme .frame-details[open] .details-sum { display: none; }
+.theme .details-values::-webkit-scrollbar { display: none; }
+.theme .frame-details[open] .details-values { display: none; }
+.theme .frame-details:not([open]) summary.has-values .details-label { display: none; }
+.theme .detail-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 70%;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--amber-dim);
+  border-radius: 999px;
+  background: var(--paper-dim);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--small);
+  line-height: 1.5;
+}
+.theme .detail-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* GPS fehlgeschlagen: der Pin ist die Warnung, nicht nur ein Hinweis. */
+.theme .detail-chip-warn {
+  padding: 3px 10px;
+  border-color: var(--red);
+  background: rgba(178, 60, 42, 0.22);
+  color: var(--red-bright);
+  font-weight: 700;
+}
+.theme .detail-chip-warn .pin-icon { color: var(--red-bright); }
+.theme .detail-chip-warn .pin-icon svg { width: 1.45em; height: 1.45em; }
 
 /* Nächste Bildnummer neben dem Zähler, feste Breite. */
 .theme .save-pos {
   flex: none;
-  width: 5.5em;
+  width: 6.5em;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1189,12 +1218,12 @@
   .theme #app { padding: 10px var(--phone-gutter) calc(16px + env(safe-area-inset-bottom)); }
 
   .theme .bottom-nav a {
-    min-height: calc(48px + var(--nav-bottom-pad));
+    min-height: calc(58px + var(--nav-bottom-pad));
     font-size: var(--small);
     font-weight: 800;
   }
-  .theme .nav-visible #app { padding-bottom: calc(60px + var(--nav-bottom-pad)); }
-  .theme .nav-visible .toasts { bottom: calc(56px + var(--nav-bottom-pad)); }
+  .theme .nav-visible #app { padding-bottom: calc(72px + var(--nav-bottom-pad)); }
+  .theme .nav-visible .toasts { bottom: calc(66px + var(--nav-bottom-pad)); }
 
   .theme .view-title { font-size: 24px; line-height: 1.16; font-weight: 900; margin: 4px 0 10px; }
   .theme .view-hint { margin-bottom: 10px; overflow-wrap: anywhere; }
@@ -1267,7 +1296,6 @@
   .theme .save-bar .btn-primary { min-height: 44px; }
   .theme .save-bar { padding-top: 10px; }
   .theme .details-label { flex: none; font-weight: 800; }
-  .theme .details-sum { font-size: var(--small); line-height: 1.3; }
   .theme .suggest-item { min-height: 40px; padding: 2px 10px; font-size: var(--small); font-weight: 600; }
   .theme .suggest-list { max-height: 120px; border-radius: 10px; }
   .theme .suggest-item:active { background: var(--paper-dim); }
@@ -1307,8 +1335,14 @@
   .theme .failed-item { padding: 10px 12px; }
   .theme .toasts { padding: 0 var(--phone-gutter); }
   .theme .toast { flex-wrap: wrap; row-gap: 8px; }
+  /* Reihenfolge im umbrechenden Toast: Text und Schließen bleiben in der ersten Zeile, die Aktion
+     bekommt darunter die volle Breite. Im DOM steht die Aktion vor dem Kreuz. */
+  .theme .toast-close { order: 1; }
   .theme .toast-action {
+    order: 2;
     flex: 1 0 100%;
+    display: flex;
+    align-items: center;
     justify-content: flex-end;
     min-height: 40px;
     padding: 8px 0 0;

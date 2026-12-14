@@ -61,8 +61,8 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
 
   function paint(): void {
     const by = (s: RollStatus) => rolls.filter((r) => r.status === s);
+    // Nur abgeschlossene Filme (ADR-0045): Offene Filme stehen auf der Startseite, wo die Aufnahme beginnt.
     let html =
-      group("Offen", by("offen")) +
       group("Abgeschlossen (nicht entwickelt)", by("abgeschlossen")) +
       group("Entwickelt", by("entwickelt")) +
       group("Gescannt", by("gescannt"));
@@ -78,13 +78,15 @@ export async function renderRolls(ctx: ViewContext): Promise<void> {
         html += `<p class="dashboard-label dashboard-label-jahr">${escapeHtml(y)}</p><div class="download-list">${(perYear.get(y) ?? []).map(rowHtml).join("")}</div>`;
       }
     }
-    list.innerHTML = html || `<p class="empty-state">Noch keine Filme vorhanden.</p>`;
+    list.innerHTML =
+      html ||
+      `<p class="empty-state">Noch keine abgeschlossenen Filme. Offene Filme stehen auf der <a class="text-link" href="#start">Startseite</a>.</p>`;
   }
 
   async function load(): Promise<void> {
     if (!list.childElementCount) setLoading(list);
     try {
-      const statuses = ["offen", "abgeschlossen", "entwickelt", "gescannt"];
+      const statuses = ["abgeschlossen", "entwickelt", "gescannt"];
       if (showArchived) statuses.push("archiviert");
       rolls = await api.get<Roll[]>(`/api/v2/rolls?status=${statuses.join(",")}`);
       if (ctx.alive()) paint();

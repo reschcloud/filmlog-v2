@@ -4,14 +4,14 @@
 import { api, errMsg, isOfflineError } from "../api";
 import { isOffline } from "../lib/connection";
 import { cachedFrameSuggestion, getCatalog, getDashboard, getFrameSuggestion } from "../lib/data";
-import { formatDate, nowIsoLocal, nowTimeStr, todayStr } from "../lib/dates";
+import { nowIsoLocal, nowTimeStr, todayStr } from "../lib/dates";
 import { clearDraft, loadDraft, saveDraft } from "../lib/draft";
 import { debounce, optionsHtml, qs, qsa, toast, withBusy, type ToastAction } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
 import { uuid } from "../lib/ids";
 import { currentRoute, navigate } from "../lib/nav";
 import { enqueue, flushQueue, queueCount, queuedFramesByRoll, removeQueued } from "../lib/queue";
-import { filmWithTypeHtml, locationHtml, pinIconHtml } from "../lib/ui";
+import { captureSummaryChips, filmWithTypeHtml, pinIconHtml } from "../lib/ui";
 import type { ViewContext } from "../lib/view";
 import type { Catalog, CreateFramePayload, Dashboard, Frame, FrameSuggestion, PlaceSuggestion } from "../types";
 import { icon } from "../lib/icons";
@@ -206,32 +206,36 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   const submits = qsa<HTMLButtonElement>(form, "button[type=submit]");
   let lat: number | null = null;
   let lon: number | null = null;
+  let gpsFailed = false;
 
   const updateDetailsSummary = () => {
-    const parts: string[] = [];
-    parts.push(
-      dateInput.value && timeInput.value
-        ? `${formatDate(dateInput.value)} · ${timeInput.value}`
-        : "Datum/Uhrzeit fehlen",
-    );
-    if (shutterSel.value) parts.push(escapeHtml(shutterSel.value));
-    if (apertureSel.value) parts.push(escapeHtml(apertureSel.value));
-    if (lensSel.value) parts.push(escapeHtml(lensSel.selectedOptions[0]?.textContent ?? "Objektiv"));
-    if (flashChk.checked) parts.push("Blitz");
-    const place = locationHtml(placeInput.value, lat, lon);
-    if (place) parts.push(place);
-    // Eine Zeile für das Aufklappen, feste Höhe für zwei Zeilen (ADR-0031).
-    detailsSummary.innerHTML = `<span class="details-label">Details</span><span class="details-sum">${parts.join(" · ")}</span>`;
+    // Eingeklappt nur die gesetzten Werte (ADR-0044); „Details“ erscheint nur, wenn es nichts zu
+    // zeigen gibt, und im aufgeklappten Zustand als Überschrift der Felder.
+    const lens = lensSel.value && lensSel.value !== ALL_LENSES ? (lensSel.selectedOptions[0]?.textContent ?? "") : "";
+    const chips = captureSummaryChips({
+      shutter: shutterSel.value,
+      aperture: apertureSel.value,
+      lens,
+      place: placeInput.value,
+      lat,
+      lon,
+      gpsFailed,
+    });
+    detailsSummary.classList.toggle("has-values", !!chips);
+    detailsSummary.innerHTML = `<span class="details-label">Details</span><span class="details-values">${chips}</span>`;
   };
 
   const updateRollMeta = () => {
     const n = rollTarget.frame_count + (queued.get(rollTarget.number) ?? 0);
+    const count = Math.min(50, Math.max(1, parseInt(countInput.value, 10) || 1));
+    const first = n + 1;
+    const last = n + count;
     const cap = rollTarget.capacity ?? 0;
     const full = !!cap && n >= cap;
     // Feste Breite neben dem Zähler: Ein „voll“-Hinweis ändert die Höhe der Leiste nicht.
     posNote.classList.toggle("is-full", full);
     posNote.title = full ? "Film voll – weitere Aufnahmen zählen als Bonus." : "";
-    posNote.innerHTML = `<span class="save-pos-num">Nr. ${n + 1}</span><span class="save-pos-sub">${
+    posNote.innerHTML = `<span class="save-pos-num">${count === 1 ? `Nr. ${first}` : `Nr. ${first}–${last}`}</span><span class="save-pos-sub">${
       full ? "Bonus" : cap ? `von ${cap}` : ""
     }</span>`;
   };
@@ -282,6 +286,7 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
   const updateSaveLabel = () => {
     const n = Math.min(50, Math.max(1, parseInt(countInput.value, 10) || 1));
     saveBtn.textContent = n === 1 ? "Aufnahme speichern" : `${n} Aufnahmen speichern`;
+    updateRollMeta();
   };
   const stepCount = (delta: number) => {
     countInput.value = String(Math.min(50, Math.max(1, (parseInt(countInput.value, 10) || 1) + delta)));
@@ -539,17 +544,23 @@ export async function renderNewFrame(ctx: ViewContext): Promise<void> {
         if (!ctx.alive()) return;
         lat = pos.coords.latitude;
         lon = pos.coords.longitude;
+        gpsFailed = false;
         setGpsNote(`<span class="gps-ok">${pinIconHtml()}<span>Standort gefunden</span></span>`);
         updateDetailsSummary();
         void loadPlaces();
       },
       () => {
-        if (ctx.alive()) setGpsNote("Kein GPS – Ort bitte eintippen.");
+        if (!ctx.alive()) return;
+        gpsFailed = true;
+        setGpsNote("Kein GPS – Ort bitte eintippen.");
+        updateDetailsSummary();
       },
       { timeout: 8000, maximumAge: 60_000 },
     );
   } else {
+    gpsFailed = true;
     setGpsNote("Kein GPS – Ort bitte eintippen.");
+    updateDetailsSummary();
   }
 
   // ---- Speichern ----

@@ -139,7 +139,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
+  min-height: 62px;
   padding: 6px 4px;
   font-family: var(--font-display);
   font-weight: 700;
@@ -162,8 +162,8 @@ body {
   font-family: var(--font-mono); font-size: 10px; font-weight: 700;
 }
 .nav-alert[hidden] { display: none; }
-.nav-visible #app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-.nav-visible .toasts { bottom: calc(74px + env(safe-area-inset-bottom)); }
+.nav-visible #app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.nav-visible .toasts { bottom: calc(82px + env(safe-area-inset-bottom)); }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -588,7 +588,8 @@ body {
 }
 @media (hover: hover) { .anzahl-btn:hover { background: var(--amber); color: var(--ink); } }
 .anzahl-stepper input[type="number"] {
-  flex: 1;
+  flex: none;
+  width: 3.2em;
   text-align: center;
   -webkit-appearance: none;
   appearance: none;

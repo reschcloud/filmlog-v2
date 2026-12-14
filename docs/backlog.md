@@ -42,7 +42,10 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 - [ ] **Verbindungsindikator (ADR-0033):** Tap-Fläche im Header, Farben in Dunkel/Hell und das Verhalten bei
       Netzwechsel (WLAN an/aus, Flugmodus, Server kurz weg) auf einem echten iPhone prüfen.
 - [ ] **Toasts (v2.8.1):** ×-Trefferfläche und Wischgeste nach links/rechts auf einem echten iPhone prüfen;
-      vertikales Scrollen darf dabei nicht blockiert werden.
+      vertikales Scrollen darf dabei nicht blockiert werden. Nach dem Speichern muss „Rückgängig“ als eigene
+      Zeile unter dem Text stehen (ADR-0044), das Kreuz rechts daneben.
+- [ ] **Kompakte Detailzeile (ADR-0044):** Zugeklappt nur die Chips der gesetzten Werte; Wischen in der
+      Zeile darf die Details nicht versehentlich öffnen; fehlendes GPS als roter Pin sofort erkennbar.
 - [ ] **Update-Hinweis und verzögertes PWA-Update (ADR-0034):** Auf dem iPhone prüfen, dass ein neuer
       Service Worker nicht während der Aufnahme neu lädt und der Hinweis unter „Mehr“ erscheint.
 - [ ] **Untere Navigation in Safari und als installierte PWA:** Abstand zum Home-Indikator (v2.7.2) in
