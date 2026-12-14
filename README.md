@@ -135,9 +135,8 @@ Bis v2.11.0 lief Filmlog aus einem Git-Checkout mit dem Image `ghcr.io/reschclou
 bekommt keine neuen Versionen mehr. Einmaliger Umzug in einen Installationsordner (Pfade anpassen):
 
 ```sh
-cd /pfad/zum/filmlog-v2-checkout
-docker compose exec filmlog filmlog backup /data/vor-umzug.sqlite   # zusätzliche Sicherung
-docker compose down                                                # alten Container stoppen
+docker exec filmlog filmlog backup /data/vor-umzug.sqlite   # zusätzliche Sicherung
+docker stop filmlog && docker rm filmlog                    # alten Container entfernen
 
 mkdir ~/filmlog && cd ~/filmlog          # neuer, leerer Ordner: das Skript installiert direkt hier
 curl -fsSL https://raw.githubusercontent.com/reschcloud/filmlog-v2/main/setup.sh | sh -s -- --no-start
@@ -145,7 +144,9 @@ cp -a /pfad/zum/filmlog-v2-checkout/data/. data/
 docker compose up -d && ./setup.sh status
 ```
 
-Bei `--no-start` fragt das Skript nach dem Passwort: das bisherige eingeben (oder danach in `.env` eintragen).
+Der alte Container heißt `filmlog`; die Befehle sprechen ihn direkt an, weil `docker compose` im Checkout nach einem
+`git pull` schon die neue `compose.yaml` liest. Bei `--no-start` fragt das Skript nach dem Passwort: das bisherige
+eingeben (oder danach in `.env` eintragen).
 Eigene Werte aus der alten `.env` (z. B. `FILMLOG_SECURE_COOKIES`, `FORWARDED_ALLOW_IPS`) von Hand übernehmen.
 Der veröffentlichte Port bleibt `127.0.0.1:8001`, der Reverse-Proxy muss nicht angepasst werden. Läuft alles,
 kann der alte Checkout gelöscht werden.
