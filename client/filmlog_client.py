@@ -222,6 +222,20 @@ class Api:
             return None
 
 
+def exiftool_env(exiftool_pfad):
+    """Wenn ExifTool mit eigenem exiftool_files/lib geliefert wird, PERL5LIB setzen.
+
+    Das gebündelte Strawberry-Perl in der Windows-EXE findet seine Kernmodule
+    sonst nicht, bevor exiftool.pl den lib-Pfad selbst ergänzt.
+    """
+    env = os.environ.copy()
+    lib = Path(exiftool_pfad).resolve().parent / "exiftool_files" / "lib"
+    if lib.is_dir():
+        alt = env.get("PERL5LIB")
+        env["PERL5LIB"] = f"{lib}{os.pathsep}{alt}" if alt else str(lib)
+    return env
+
+
 def exiftool_schreiben(exiftool_pfad, exif_args, zieldatei):
     """
     Fuehrt ExifTool ueber eine UTF-8-codierte Argumentdatei (-@) aus statt
@@ -245,6 +259,7 @@ def exiftool_schreiben(exiftool_pfad, exif_args, zieldatei):
             capture_output=True,
             text=True,
             encoding="utf-8",
+            env=exiftool_env(exiftool_pfad),
         )
     finally:
         os.unlink(argfile_pfad)
@@ -349,7 +364,8 @@ def version_info():
         return 1
     try:
         ergebnis = subprocess.run(
-            [exiftool_pfad, "-ver"], capture_output=True, text=True, encoding="utf-8", timeout=15
+            [exiftool_pfad, "-ver"], capture_output=True, text=True, encoding="utf-8", timeout=15,
+            env=exiftool_env(exiftool_pfad),
         )
     except (OSError, subprocess.SubprocessError) as err:
         print(f"ExifTool: nicht ausfuehrbar ({exiftool_pfad}: {err})")
