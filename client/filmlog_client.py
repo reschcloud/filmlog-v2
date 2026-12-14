@@ -138,9 +138,12 @@ def token_vergessen():
 
 
 def find_exiftool():
-    # Zuerst ein ausdruecklich konfigurierter Pfad, dann eine mitgelieferte
-    # ExifTool-Kopie (Windows-EXE bzw. neben dem Programm), zuletzt der PATH.
-    kandidaten = [EXIFTOOL_PATH] if EXIFTOOL_PATH else []
+    # Ein ausdruecklich abweichend konfigurierter Pfad zuerst, dann eine
+    # mitgelieferte ExifTool-Kopie (Windows-EXE bzw. neben dem Programm),
+    # zuletzt EXIFTOOL_PATH und der PATH.
+    kandidaten = []
+    if EXIFTOOL_PATH and EXIFTOOL_PATH != "exiftool":
+        kandidaten.append(EXIFTOOL_PATH)
     if getattr(sys, "frozen", False):
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass:
@@ -148,6 +151,8 @@ def find_exiftool():
             kandidaten.extend([str(ordner / "exiftool.exe"), str(ordner / "exiftool")])
     ordner = _programm_ordner()
     kandidaten.extend([str(ordner / "exiftool.exe"), str(ordner / "exiftool")])
+    if EXIFTOOL_PATH == "exiftool":
+        kandidaten.append(EXIFTOOL_PATH)
     kandidaten.extend(["exiftool.exe", "exiftool"])
 
     gesehen = set()
@@ -155,9 +160,10 @@ def find_exiftool():
         if not kandidat or kandidat in gesehen:
             continue
         gesehen.add(kandidat)
-        pruefpfad = Path(kandidat)
-        if pruefpfad.is_file() and (os.name == "nt" or os.access(pruefpfad, os.X_OK)):
-            return str(pruefpfad)
+        if os.sep in kandidat or (os.altsep and os.altsep in kandidat):
+            pruefpfad = Path(kandidat)
+            if pruefpfad.is_file() and (os.name == "nt" or os.access(pruefpfad, os.X_OK)):
+                return str(pruefpfad)
         pfad = shutil.which(kandidat)
         if pfad:
             return pfad
