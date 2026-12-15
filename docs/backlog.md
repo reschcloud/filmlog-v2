@@ -18,9 +18,9 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 - [ ] **MDI-Icons (ADR-0043):** Sitzen Chevron (Details, Statistik, Katalog), Stepper −/+, Häkchen der
       Checkboxen, Schließen-Kreuz, Pin und Wolke der wartenden Aufnahme mittig und in beiden Themes
       gut sichtbar?
-- [ ] **Login nur mit Passwort (ADR-0036):** Schlägt der iOS-Schlüsselbund (bzw. ein Passwortmanager)
-      das Passwort auf der neuen Login-Seite mit dem versteckten Namensfeld vor und bietet nach einer
-      Änderung an, den Eintrag zu aktualisieren?
+- [ ] **Login mit Benutzername und Passwort (ADR-0050):** Schlägt der iOS-Schlüsselbund (bzw. ein
+      Passwortmanager) auf der Login-Seite Name und Passwort vor und bietet nach einer Änderung an, den
+      Eintrag zu aktualisieren?
 - [ ] **i-Punkt in der Display-Schrift:** In großen Überschriften („Filme“, „Einstellungen“, „Objektive“)
       erschien der Punkt über dem „i“ im Test als kleiner Ring. Vermutlich ein Darstellungsfehler der
       Linux-Schriftausgabe (überlappende Konturen der Variable Font `TMT-LimkinVF`). Falls er auf iOS

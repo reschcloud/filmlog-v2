@@ -96,8 +96,9 @@ export function renderSettings(ctx: ViewContext): void {
 
     <p class="dashboard-label">Konto</p>
     <div class="card">
-      <p class="field-note">Das Passwort steht in der <code>.env</code> auf dem Server (<code>FILMLOG_ADMIN_PASSWORD</code>)
-        und gilt nach einem Neustart des Containers (<code>docker compose up -d</code>).</p>
+      <p class="field-note">Benutzername und Passwort stehen in der <code>.env</code> auf dem Server
+        (<code>FILMLOG_ADMIN_USERNAME</code>, <code>FILMLOG_ADMIN_PASSWORD</code>) und gelten nach einem
+        Neustart des Containers (<code>docker compose up -d</code>).</p>
       <button type="button" class="status-btn status-btn-back" id="logoutBtn">Abmelden</button>
     </div>
 

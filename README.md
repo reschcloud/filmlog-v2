@@ -71,9 +71,10 @@ Alle Einstellungen stehen in `.env`; [`.env.example`](.env.example) erklärt jed
 | `FILMLOG_VERSION` | setzt `setup.sh` | installiertes Release |
 | `FILMLOG_PORT` | `8001` | veröffentlichter Port |
 | `FILMLOG_BIND` | `127.0.0.1` | veröffentlichte Adresse; `0.0.0.0` macht die App direkt erreichbar (nur im LAN, ohne TLS) |
-| `FILMLOG_ADMIN_PASSWORD` | zufällig | Anmeldepasswort (kein Benutzername), mind. 8 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
+| `FILMLOG_ADMIN_USERNAME` | `admin` | Anmeldename, höchstens 100 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
+| `FILMLOG_ADMIN_PASSWORD` | zufällig | Anmeldepasswort, mind. 8 Zeichen. Gilt bei jedem Start; eine Änderung beendet alle Sitzungen. |
 | `FILMLOG_SECURE_COOKIES` | `true` | Session-Cookie nur über HTTPS; nur im LAN ohne HTTPS auf `false` |
-| `FILMLOG_SESSION_DAYS` | `90` | Dauer „Angemeldet bleiben“ |
+| `FILMLOG_SESSION_DAYS` | `30` | Dauer „Angemeldet bleiben“ (Tage) |
 | `FILMLOG_SESSION_HOURS_SHORT` | `12` | Dauer ohne „Angemeldet bleiben“ |
 | `FILMLOG_UPDATE_CHECK` | `true` | täglicher Blick auf GitHub nach neuen Releases (sendet keine Daten) |
 | `FILMLOG_MAP_TILES` | `true` | Kartenhintergrund der Statistik: der Server lädt OpenStreetMap-Kacheln und speichert sie zwischen |
@@ -81,8 +82,8 @@ Alle Einstellungen stehen in `.env`; [`.env.example`](.env.example) erklärt jed
 | `PUID` / `PGID` | aufrufender Benutzer | Benutzer/Gruppe, als die die App läuft; `./data` wird beim Start darauf umgestellt |
 | `TZ` | `Europe/Berlin` | Zeitzone für Zeitstempel |
 
-**Passwort ändern:** `FILMLOG_ADMIN_PASSWORD` in `.env` setzen, dann `docker compose up -d`. In der App lässt es
-sich nicht ändern; die `.env` ist die einzige Quelle.
+**Anmeldedaten ändern:** `FILMLOG_ADMIN_USERNAME` oder `FILMLOG_ADMIN_PASSWORD` in `.env` setzen, dann
+`docker compose up -d`. In der App lässt sich beides nicht ändern; die `.env` ist die einzige Quelle.
 
 ## Betrieb
 
@@ -174,8 +175,8 @@ docker compose ps
 docker compose logs --tail 100 app
 ```
 
-Meldet der Login „Kein Passwort konfiguriert“ oder „Beispielwert“, fehlt in `.env` ein gültiges
-`FILMLOG_ADMIN_PASSWORD` (mind. 8 Zeichen) – setzen und `docker compose up -d`.
+Meldet der Login „Kein Benutzername/Passwort konfiguriert“ oder „Beispielwert“, fehlt in `.env` ein gültiger
+`FILMLOG_ADMIN_USERNAME` oder `FILMLOG_ADMIN_PASSWORD` (mind. 8 Zeichen) – setzen und `docker compose up -d`.
 
 ## Entwicklung
 
@@ -189,8 +190,8 @@ cd filmlog-v2
 
 # Backend
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e '.[dev]'
-FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 FILMLOG_SECURE_COOKIES=false \
-  FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload
+FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_USERNAME=admin FILMLOG_ADMIN_PASSWORD=geheim1234 \
+  FILMLOG_SECURE_COOKIES=false FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload
 pytest && ruff check filmlog tests
 
 # Frontend (Dev-Server mit Proxy auf :8000)

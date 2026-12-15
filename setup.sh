@@ -47,9 +47,18 @@ hook_configure_env() {       # install, after .env was created: ask for settings
   uid="${SUDO_UID:-$(id -u)}"; gid="${SUDO_GID:-$(id -g)}"
   if [ "$uid" = 0 ]; then uid=1000; gid=1000; fi
   env_set PUID "$uid"; env_set PGID "$gid"
-  # The sign-in password lives in .env and applies on every start (ADR-0036). fill_secrets has
-  # put a random one there; offer to choose one instead.
+  # Sign-in username and password live in .env and apply on every start (ADR-0050). fill_secrets
+  # has put a random password there; offer to choose both instead.
   if [ -n "$TTY" ]; then
+    while :; do
+      printf 'Username for signing in (letters, digits, . _ -; empty = admin): ' >/dev/tty
+      read -r un </dev/tty || un=""
+      [ -n "$un" ] || break
+      if [ "${#un}" -le 100 ] && printf '%s' "$un" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+        env_set FILMLOG_ADMIN_USERNAME "$un"; break
+      fi
+      warn "At most 100 characters, only letters, digits, dot, underscore and minus."
+    done
     while :; do
       printf 'Password for signing in (at least 8 characters: letters, digits, . _ -; empty = generate one): ' >/dev/tty
       stty -echo </dev/tty 2>/dev/null || true
@@ -72,14 +81,21 @@ hook_before_first_start() {  # install, right before the first start
   :
 }
 hook_after_install() {       # install, after the first healthy start: e.g. create the first admin
+  user=$(env_get FILMLOG_ADMIN_USERNAME); user="${user:-admin}"
   if [ -n "$PASSWORD_CHOSEN" ]; then
-    info "Sign in with the password you chose (FILMLOG_ADMIN_PASSWORD in .env)."
+    info "Sign in as $user with the password you chose (FILMLOG_ADMIN_USERNAME / FILMLOG_ADMIN_PASSWORD in .env)."
   else
-    printf '\n  Password for signing in: %s\n' "$(env_get FILMLOG_ADMIN_PASSWORD)"
-    info "It is stored in .env as FILMLOG_ADMIN_PASSWORD; change it there, then: $COMPOSE up -d"
+    printf '\n  Username for signing in: %s\n' "$user"
+    printf '  Password for signing in: %s\n' "$(env_get FILMLOG_ADMIN_PASSWORD)"
+    info "Stored in .env as FILMLOG_ADMIN_USERNAME and FILMLOG_ADMIN_PASSWORD; change them there, then: $COMPOSE up -d"
   fi
 }
 hook_after_update() {        # update, after the app is healthy again
+  user=$(env_get FILMLOG_ADMIN_USERNAME)
+  if [ -z "$user" ] || [ "${#user}" -gt 100 ] || [ "$user" = change-me ] || [ "$user" = bitte-aendern ]; then
+    warn "FILMLOG_ADMIN_USERNAME in .env is missing, too long or a placeholder – signing in is blocked."
+    info "Set it in .env, then: $COMPOSE up -d"
+  fi
   pw=$(env_get FILMLOG_ADMIN_PASSWORD)
   if [ "${#pw}" -lt 8 ] || [ "$pw" = change-me ] || [ "$pw" = bitte-aendern ]; then
     warn "FILMLOG_ADMIN_PASSWORD in .env is missing, too short or a placeholder – signing in is blocked."

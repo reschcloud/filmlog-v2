@@ -1,6 +1,6 @@
 # ADR-0036: Login nur mit Passwort, Passwort aus der .env
 
-- **Status:** Accepted
+- **Status:** Superseded by [0050](0050-login-with-username-and-password.md)
 - **Datum:** 2026-12-11
 - **Ersetzt teilweise:** ADR-0004 (Benutzername, Anlage des Benutzers, Rate-Limit-Schlüssel)
 

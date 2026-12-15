@@ -7,12 +7,14 @@ from fastapi.testclient import TestClient
 from filmlog import db as dbmod
 from filmlog.config import get_settings
 
+USERNAME = "admin"
 PASSWORD = "geheim1234"
 
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("FILMLOG_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("FILMLOG_ADMIN_USERNAME", USERNAME)
     monkeypatch.setenv("FILMLOG_ADMIN_PASSWORD", PASSWORD)
     monkeypatch.setenv("FILMLOG_SECURE_COOKIES", "false")
     # Tests fragen nie GitHub oder OpenStreetMap; test_system.py ersetzt die Abrufe gezielt.
@@ -41,7 +43,7 @@ def anon(app):
 
 @pytest.fixture
 def client(anon):
-    r = anon.post("/auth/login", json={"password": PASSWORD})
+    r = anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD})
     assert r.status_code == 200, r.text
     anon.headers["X-Filmlog"] = "1"
     return anon

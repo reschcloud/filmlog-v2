@@ -30,8 +30,8 @@ reuse lint                                              # licensing
 shellcheck -s sh -S warning $(git ls-files '*.sh')      # shell scripts
 
 # run locally
-FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_PASSWORD=geheim1234 FILMLOG_SECURE_COOKIES=false \
-  FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload       # backend/, port 8000
+FILMLOG_DATA_DIR=./devdata FILMLOG_ADMIN_USERNAME=admin FILMLOG_ADMIN_PASSWORD=geheim1234 \
+  FILMLOG_SECURE_COOKIES=false FILMLOG_UPDATE_CHECK=false uvicorn filmlog.main:app --reload  # backend/, port 8000
 (cd frontend && npm run dev)                                        # Vite dev server, proxies to :8000
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build    # container from the checkout
                                                                     # (.env needs FILMLOG_VERSION=dev)
@@ -89,11 +89,14 @@ Database and migrations:
 
 Auth and API:
 
-- Single user without a user name (ADR-0036): sign-in with the password only; one row in `users`.
-  **`FILMLOG_ADMIN_PASSWORD` is the only source** and is applied on every start
-  (`auth.sync_password`; a change ends all sessions, API tokens stay). Missing, shorter than 8
-  characters or a placeholder (`change-me`, `bitte-aendern`): the app starts, but login answers 503.
-  No password change in the UI or CLI; change `.env`, then `docker compose up -d`.
+- Single user (ADR-0050): sign-in with username and password; one row in `users`.
+  **`FILMLOG_ADMIN_USERNAME` and `FILMLOG_ADMIN_PASSWORD` are the only sources** and are applied on
+  every start (`auth.sync_credentials`; a change ends all sessions, API tokens stay). Missing
+  username, missing/short password (min. 8) or a placeholder (`change-me`, `bitte-aendern`): the app
+  starts, but login answers 503. No credential change in the UI or CLI; change `.env`, then
+  `docker compose up -d`. "Remember" lasts `FILMLOG_SESSION_DAYS` (default 30) days, otherwise
+  `FILMLOG_SESSION_HOURS_SHORT` (12) hours; wrong credentials answer 401 with a neutral message and
+  rate limiting stays per IP.
 - Two ways to authenticate: session cookie `filmlog_session` or `Authorization: Bearer flt_…`.
   **CSRF:** with cookie auth every non-GET request needs the header `X-Filmlog: 1`; bearer is exempt.
 - Errors are always `{"error": "German message"}`; validation errors go through a handler in
@@ -143,7 +146,7 @@ Docker and operation:
   `tmp_path`), clears the `get_settings()` cache, the global engine in `filmlog.db` and the update
   check state; `TestClient(app)` runs as a context manager so that the lifespan runs. New fixtures
   must follow this pattern, otherwise state and environment leak between tests.
-- Sign-in in tests: password `geheim1234` (no user name). After sign-in set `X-Filmlog: 1`, otherwise
+- Sign-in in tests: username `admin`, password `geheim1234`. After sign-in set `X-Filmlog: 1`, otherwise
   403 (CSRF).
 - Network access is always faked: `test_system.py` replaces `urlopen`/`tiles._fetch`.
 - The frontend has no unit tests; `npm run build` checks the types. UI routes and DOM states are

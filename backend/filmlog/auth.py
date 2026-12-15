@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 
 import hashlib
+import hmac
 import logging
 import secrets
 import threading
@@ -49,12 +50,15 @@ def get_single_user(db: Session) -> User | None:
     return db.scalar(select(User).order_by(User.id).limit(1))
 
 
-def authenticate(db: Session, password: str) -> User | None:
+def authenticate(db: Session, username: str, password: str) -> User | None:
     user = get_single_user(db)
     if user is None:
         verify_password(_DUMMY_HASH, password)
         return None
-    if not verify_password(user.password_hash, password):
+    # Beide Prüfungen laufen immer, damit falscher Name und falsches Passwort gleich lange brauchen.
+    name_ok = hmac.compare_digest(username, user.username)
+    pass_ok = verify_password(user.password_hash, password)
+    if not (name_ok and pass_ok):
         return None
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
@@ -88,8 +92,30 @@ def create_api_token(db: Session, user: User, name: str) -> tuple[ApiToken, str]
 
 
 # Platzhalter aus .env.example (früher bitte-aendern, jetzt change-me wie im reschcloud-Standard).
-EXAMPLE_PASSWORDS = {"bitte-aendern", "change-me"}
+EXAMPLE_VALUES = {"bitte-aendern", "change-me"}
 MIN_PASSWORD_LENGTH = 8
+MAX_USERNAME_LENGTH = 100
+
+
+def configured_username() -> str | None:
+    name = get_settings().admin_username
+    name = name.strip() if name is not None else None
+    return name or None
+
+
+def username_problem() -> str | None:
+    """Warum mit dem konfigurierten Anmeldenamen keine Anmeldung möglich ist, oder None."""
+    name = configured_username()
+    if name is None:
+        return ("Kein Benutzername konfiguriert: FILMLOG_ADMIN_USERNAME in der .env setzen "
+                "und den Container neu starten.")
+    if name in EXAMPLE_VALUES:
+        return ("FILMLOG_ADMIN_USERNAME steht noch auf dem Beispielwert: in der .env ändern "
+                "und den Container neu starten.")
+    if len(name) > MAX_USERNAME_LENGTH:
+        return (f"FILMLOG_ADMIN_USERNAME ist zu lang (höchstens {MAX_USERNAME_LENGTH} Zeichen): "
+                "in der .env ändern und den Container neu starten.")
+    return None
 
 
 def password_problem() -> str | None:
@@ -97,7 +123,7 @@ def password_problem() -> str | None:
     pw = get_settings().admin_password
     if not pw:
         return "Kein Passwort konfiguriert: FILMLOG_ADMIN_PASSWORD in der .env setzen und den Container neu starten."
-    if pw in EXAMPLE_PASSWORDS:
+    if pw in EXAMPLE_VALUES:
         return ("FILMLOG_ADMIN_PASSWORD steht noch auf dem Beispielwert: in der .env ändern "
                 "und den Container neu starten.")
     if len(pw) < MIN_PASSWORD_LENGTH:
@@ -106,28 +132,40 @@ def password_problem() -> str | None:
     return None
 
 
-def sync_password(db: Session) -> None:
-    """Übernimmt beim Start FILMLOG_ADMIN_PASSWORD als einziges gültiges Passwort (ADR-0036).
+def credentials_problem() -> str | None:
+    """Warum mit den konfigurierten Anmeldedaten keine Anmeldung möglich ist, oder None."""
+    return username_problem() or password_problem()
 
-    Hat sich das Passwort geändert, werden alle Browser-Sitzungen beendet; API-Tokens bleiben.
-    Ist kein brauchbares Passwort gesetzt, bleibt die Datenbank unverändert und der Login gesperrt.
+
+def sync_credentials(db: Session) -> None:
+    """Übernimmt beim Start Benutzername und Passwort aus der .env (ADR-0050).
+
+    Hat sich eines von beiden geändert, werden alle Browser-Sitzungen beendet; API-Tokens bleiben.
+    Ist eine Angabe unbrauchbar, bleibt die Datenbank unverändert und der Login gesperrt.
     """
-    problem = password_problem()
+    problem = credentials_problem()
     if problem:
         log.error(problem)
         return
+    username = configured_username()
     pw = get_settings().admin_password
+    assert username is not None and pw is not None
     user = get_single_user(db)
     if user is None:
-        db.add(User(password_hash=hash_password(pw)))
+        db.add(User(username=username, password_hash=hash_password(pw)))
         db.commit()
         return
-    if verify_password(user.password_hash, pw):
+    name_changed = user.username != username
+    password_changed = not verify_password(user.password_hash, pw)
+    if not name_changed and not password_changed:
         return
-    user.password_hash = hash_password(pw)
+    if name_changed:
+        user.username = username
+    if password_changed:
+        user.password_hash = hash_password(pw)
     db.execute(delete(SessionToken).where(SessionToken.user_id == user.id))
     db.commit()
-    log.info("Passwort aus FILMLOG_ADMIN_PASSWORD übernommen; alle Sitzungen beendet.")
+    log.info("Anmeldedaten aus der .env übernommen; alle Sitzungen beendet.")
 
 
 class LoginRateLimiter:

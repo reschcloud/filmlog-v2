@@ -19,8 +19,8 @@ export async function fetchMe(): Promise<MeResult> {
   }
 }
 
-export async function login(password: string, remember: boolean): Promise<void> {
-  await api.post("/auth/login", { password, remember });
+export async function login(username: string, password: string, remember: boolean): Promise<void> {
+  await api.post("/auth/login", { username, password, remember });
 }
 
 export async function logout(): Promise<void> {

@@ -27,10 +27,10 @@ def _startup(run_migrations: bool) -> None:
         from .migrate import upgrade
 
         upgrade()
-    from .auth import sync_password
+    from .auth import sync_credentials
 
     with session_factory()() as db:
-        sync_password(db)
+        sync_credentials(db)
 
     from . import updatecheck
 

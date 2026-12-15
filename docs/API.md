@@ -16,7 +16,7 @@ Basis: alle JSON-Endpunkte unter `/api/v2`, Auth unter `/auth`. Zeitstempel ISO-
 | Methode | Pfad | Body | Antwort |
 |---|---|---|---|
 | GET | `/auth/me` | – | `{"ok": true}` oder 401 |
-| POST | `/auth/login` | `{"password","remember": true}` | `{"ok": true}` + Cookie; 401 bei falschem Passwort, 429 bei zu vielen Versuchen, 503 wenn in der `.env` kein brauchbares Passwort steht. Ein mitgesendetes `username` wird ignoriert (Single-User, ADR-0036). |
+| POST | `/auth/login` | `{"username","password","remember": true}` | `{"ok": true}` + Cookie; 401 bei falschem Benutzernamen oder Passwort, 429 bei zu vielen Versuchen, 503 wenn in der `.env` kein brauchbarer Benutzername oder kein brauchbares Passwort steht (ADR-0050). `remember` gilt für `FILMLOG_SESSION_DAYS` Tage (Standard 30), sonst `FILMLOG_SESSION_HOURS_SHORT` Stunden. |
 | POST | `/auth/logout` | – | `{"ok": true}` |
 | POST | `/auth/password` | – | entfernt: immer `410` mit Hinweis; das Passwort kommt aus `FILMLOG_ADMIN_PASSWORD` (ADR-0036) |
 

@@ -26,16 +26,16 @@ def me(_user: User = Depends(auth.require_user)):
 
 @router.post("/auth/login")
 def login(data: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    problem = auth.password_problem()
+    problem = auth.credentials_problem()
     if problem:
         raise HTTPException(503, problem)
     key = _client_ip(request)
     if auth.rate_limiter.blocked(key):
         raise HTTPException(429, "Zu viele Fehlversuche. Bitte in ein paar Minuten erneut versuchen.")
-    user = auth.authenticate(db, data.password)
+    user = auth.authenticate(db, data.username, data.password)
     if user is None:
         auth.rate_limiter.fail(key)
-        raise HTTPException(401, "Passwort falsch.")
+        raise HTTPException(401, "Benutzername oder Passwort falsch.")
     auth.rate_limiter.reset(key)
     token, expires = auth.create_session(db, user, data.remember, request.headers.get("user-agent"))
     settings = get_settings()
@@ -58,8 +58,9 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.post("/auth/password")
 def change_password(_user: User = Depends(auth.require_user)):
     # Entfernt (ADR-0036); bleibt nur, damit ältere PWA-Versionen eine verständliche Meldung zeigen.
-    raise HTTPException(410, "Das Passwort wird in der .env festgelegt (FILMLOG_ADMIN_PASSWORD) "
-                             "und gilt nach einem Neustart des Containers.")
+    raise HTTPException(410, "Benutzername und Passwort werden in der .env festgelegt "
+                             "(FILMLOG_ADMIN_USERNAME, FILMLOG_ADMIN_PASSWORD) "
+                             "und gelten nach einem Neustart des Containers.")
 
 
 @router.get("/api/v2/tokens")
