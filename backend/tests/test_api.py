@@ -3,7 +3,7 @@
 
 import pytest
 
-from tests.conftest import PASSWORD, USERNAME
+from tests.conftest import PASSWORD
 
 
 def _roll(client, basics, **extra):
@@ -29,10 +29,8 @@ def test_requires_login(anon):
 
 
 def test_login_logout(anon):
-    assert anon.post("/auth/login", json={"username": USERNAME, "password": "falsch"}).status_code == 401
-    assert anon.post("/auth/login", json={"username": "falsch", "password": PASSWORD}).status_code == 401
-    assert anon.post("/auth/login", json={"password": PASSWORD}).status_code == 422
-    assert anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD}).status_code == 200
+    assert anon.post("/auth/login", json={"password": "falsch"}).status_code == 401
+    assert anon.post("/auth/login", json={"password": PASSWORD}).status_code == 200
     assert anon.get("/auth/me").json() == {"ok": True}
     anon.post("/auth/logout", headers={"X-Filmlog": "1"})
     assert anon.get("/auth/me").status_code == 401
@@ -40,22 +38,27 @@ def test_login_logout(anon):
 
 def test_rate_limit(anon):
     for _ in range(5):
-        anon.post("/auth/login", json={"username": USERNAME, "password": "falsch"})
-    r = anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD})
+        anon.post("/auth/login", json={"password": "falsch"})
+    r = anon.post("/auth/login", json={"password": PASSWORD})
     assert r.status_code == 429
+
+
+def test_login_ignores_username(anon):
+    # Alte Clients senden noch einen Benutzernamen; er spielt keine Rolle mehr.
+    assert anon.post("/auth/login", json={"username": "egal", "password": PASSWORD}).status_code == 200
 
 
 def test_rate_limit_not_bypassed_by_username(anon):
     for i in range(5):
         anon.post("/auth/login", json={"username": f"u{i}", "password": "falsch"})
-    assert anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD}).status_code == 429
+    assert anon.post("/auth/login", json={"password": PASSWORD}).status_code == 429
 
 
 def test_remember_cookie_lifetime_default_30_days(anon):
-    r = anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD, "remember": True})
+    r = anon.post("/auth/login", json={"password": PASSWORD, "remember": True})
     assert "max-age=2592000" in r.headers["set-cookie"].lower()
     anon.cookies.clear()
-    r = anon.post("/auth/login", json={"username": USERNAME, "password": PASSWORD, "remember": False})
+    r = anon.post("/auth/login", json={"password": PASSWORD, "remember": False})
     assert "max-age=" not in r.headers["set-cookie"].lower()
 
 

@@ -7,15 +7,15 @@ import { qs, showError, withBusy } from "../lib/dom";
 
 export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
   el.classList.add("login-view");
+  // Aufbau wie in pishow, wo Strongbox unter iOS das Passwort anbietet: eigenes Label mit for/id und
+  // kein Namensfeld, auch kein verstecktes (ADR-0051).
   el.innerHTML = `
     <h1 class="view-title">Anmelden</h1>
-    <form id="loginForm" class="card" autocomplete="on">
-      <label>Benutzername
-        <input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      </label>
-      <label>Passwort
-        <input type="password" name="password" autocomplete="current-password" required>
-      </label>
+    <form id="loginForm" class="card" method="post">
+      <div class="login-field">
+        <label for="password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
       <label class="check-label">
         <input type="checkbox" name="remember" checked>
         Angemeldet bleiben
@@ -27,12 +27,11 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
-    const username = String(fd.get("username") ?? "").trim();
     const password = String(fd.get("password") ?? "");
     const remember = form.elements.namedItem("remember") as HTMLInputElement;
     await withBusy(submit, async () => {
       try {
-        await login(username, password, remember.checked);
+        await login(password, remember.checked);
         onSuccess();
       } catch (err) {
         showError(form, errMsg(err));
@@ -40,8 +39,5 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
     });
   };
   // Auf Touch nicht automatisch fokussieren: Die Tastatur würde den Anmelden-Button verdecken.
-  if (window.matchMedia?.("(pointer: fine)").matches) {
-    const userInput = qs<HTMLInputElement>(form, "input[name=username]");
-    (userInput.value ? qs<HTMLInputElement>(form, "input[name=password]") : userInput).focus();
-  }
+  if (window.matchMedia?.("(pointer: fine)").matches) qs<HTMLInputElement>(form, "#password").focus();
 }

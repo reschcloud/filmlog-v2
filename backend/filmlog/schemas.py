@@ -20,14 +20,9 @@ class _In(BaseModel):
 
 
 class LoginIn(_In):
-    username: str = Field(min_length=1, max_length=100)
+    # Single-User: Es zählt nur das Passwort. Ein mitgesendeter "username" wird ignoriert (extra="ignore", ADR-0051).
     password: str = Field(min_length=1, max_length=500)
     remember: bool = True
-
-    @field_validator("username", mode="before")
-    @classmethod
-    def _trim_username(cls, v):
-        return v.strip() if isinstance(v, str) else v
 
 
 class TokenIn(_In):

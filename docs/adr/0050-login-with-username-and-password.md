@@ -1,6 +1,6 @@
 # 0050 – Login with username and password from `.env`, 30-day remember option
 
-- Status: accepted
+- Status: superseded by [0051](0051-password-only-login-with-pishow-form.md)
 - Date: 2026-12-15
 - Supersedes: ADR-0036 (login without a username); the password-from-`.env` part continues
 

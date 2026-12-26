@@ -15,8 +15,7 @@ class Settings(BaseSettings):
     static_dir: Path | None = None
     client_dir: Path | None = None
 
-    # Einzige Quelle von Anmeldename und -passwort; werden bei jedem Start übernommen (ADR-0050).
-    admin_username: str | None = None
+    # Einzige Quelle des Anmeldepassworts; wird bei jedem Start übernommen (ADR-0051).
     admin_password: str | None = None
 
     # Cookies nur ueber HTTPS senden. Hinter einem TLS-Reverse-Proxy True lassen,

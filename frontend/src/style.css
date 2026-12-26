@@ -301,6 +301,7 @@ body {
   max-width: 380px;
   margin: 0 auto;
 }
+.login-field { display: flex; flex-direction: column; gap: 8px; }
 
 
 .card label {
