@@ -21,6 +21,9 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 - [ ] **Login nur mit Passwort (ADR-0051):** Schlägt Strongbox (bzw. der iOS-Schlüsselbund) auf der
       Login-Seite in Safari und in der installierten PWA das Passwort vor und bietet nach einer Änderung an, den
       Eintrag zu aktualisieren?
+- [ ] **Passkeys (ADR-0052):** In Safari und in der installierten PWA einen Passkey anlegen (iOS-Schlüsselbund und
+      Strongbox), abmelden, damit anmelden, löschen. Erscheint der Knopf nur, wenn es einen Passkey gibt?
+      Schlägt das Passwortfeld danach weiterhin das Passwort vor?
 - [ ] **i-Punkt in der Display-Schrift:** In großen Überschriften („Filme“, „Einstellungen“, „Objektive“)
       erschien der Punkt über dem „i“ im Test als kleiner Ring. Vermutlich ein Darstellungsfehler der
       Linux-Schriftausgabe (überlappende Konturen der Variable Font `TMT-LimkinVF`). Falls er auf iOS

@@ -203,6 +203,14 @@ export interface TokenInfo {
   last_used_at: string | null;
 }
 
+export interface PasskeyInfo {
+  id: number;
+  name: string;
+  domain: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface NewToken extends TokenInfo {
   token: string;
 }

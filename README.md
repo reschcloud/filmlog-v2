@@ -84,6 +84,11 @@ Alle Einstellungen stehen in `.env`; [`.env.example`](.env.example) erklärt jed
 **Passwort ändern:** `FILMLOG_ADMIN_PASSWORD` in `.env` setzen, dann `docker compose up -d`. In der App lässt es
 sich nicht ändern; die `.env` ist die einzige Quelle.
 
+**Passkeys:** Unter **Einstellungen → Passkeys** lassen sich Passkeys anlegen, um sich ohne Passwort anzumelden
+(Face ID, Touch ID, Geräte-PIN oder Passwortmanager). Das Passwort aus der `.env` funktioniert immer. Passkeys
+brauchen HTTPS mit gültigem Zertifikat und einen Domainnamen. Sie gelten nur für die Domain, unter der sie angelegt
+wurden. Eine Passwortänderung löscht sie nicht: Passkeys verlorener Geräte in den Einstellungen löschen.
+
 ## Betrieb
 
 ### Befehle

@@ -4,6 +4,7 @@
 import { errMsg } from "../api";
 import { login } from "../lib/auth";
 import { qs, showError, withBusy } from "../lib/dom";
+import { loginWithPasskey, passkeyAvailable } from "../lib/passkey";
 
 export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
   el.classList.add("login-view");
@@ -21,15 +22,30 @@ export function renderLogin(el: HTMLElement, onSuccess: () => void): void {
         Angemeldet bleiben
       </label>
       <button type="submit" class="btn-primary">Anmelden</button>
+      <button type="button" class="status-btn status-btn-back" id="passkeyBtn" hidden>Mit Passkey anmelden</button>
     </form>`;
   const form = qs<HTMLFormElement>(el, "#loginForm");
   const submit = qs<HTMLButtonElement>(form, "button[type=submit]");
+  const remember = form.elements.namedItem("remember") as HTMLInputElement;
+  // Eigener Knopf statt autocomplete="… webauthn" am Passwortfeld: Das Feld bleibt, wie Strongbox es braucht.
+  const passkeyBtn = qs<HTMLButtonElement>(form, "#passkeyBtn");
+  void passkeyAvailable().then((available) => {
+    passkeyBtn.hidden = !available;
+  });
+  passkeyBtn.onclick = () =>
+    void withBusy([submit, passkeyBtn], async () => {
+      try {
+        await loginWithPasskey(remember.checked);
+        onSuccess();
+      } catch (err) {
+        showError(form, errMsg(err));
+      }
+    });
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
     const password = String(fd.get("password") ?? "");
-    const remember = form.elements.namedItem("remember") as HTMLInputElement;
-    await withBusy(submit, async () => {
+    await withBusy([submit, passkeyBtn], async () => {
       try {
         await login(password, remember.checked);
         onSuccess();

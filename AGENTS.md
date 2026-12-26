@@ -60,7 +60,7 @@ Node is often not installed on the development machine; build in a container ins
   headers; lifespan runs migrations, `auth.sync_password` and starts the update check).
   `models.py` (SQLAlchemy 2), `services.py` (serialization, roll numbers, inserting/deleting
   frames), `units.py` (parsers/normalization for shutter speed, aperture, ISO, presets),
-  `importer.py` (v1 YAML), `auth.py`, `cli.py`, `updatecheck.py` (ADR-0039), `tiles.py`
+  `importer.py` (v1 YAML), `auth.py`, `passkeys.py` (ADR-0052), `cli.py`, `updatecheck.py` (ADR-0039), `tiles.py`
   (map tile proxy, ADR-0041), `routers/*`.
 - `frontend/` – Vite + TypeScript, hash routes (`#film/42/5`), one file per view in
   `src/views/`. Built in the Docker build and served by the backend.
@@ -100,6 +100,12 @@ Auth and API:
   `<label for>` and `autocomplete="current-password"`, no user name field, not even a hidden one. This
   is the markup of pishow, where Strongbox on iOS offers AutoFill (ADR-0051); do not nest the input
   in its label.
+- Passkeys (ADR-0052, `passkeys.py`, `lib/passkey.ts`) are an addition; the password from `.env` always
+  works. The domain comes from the `Origin` header and is stored with each passkey. Challenges live in
+  memory (one process), once and 5 minutes. User verification is required. Adding one needs the
+  password again; API tokens cannot manage passkeys (`auth.require_browser_user`). They survive a new
+  password; deleting one ends the sessions started with it (`sessions.passkey_id`). Errors inside a
+  valid session must not be 401: the frontend shows the login then.
 - Two ways to authenticate: session cookie `filmlog_session` or `Authorization: Bearer flt_…`.
   **CSRF:** with cookie auth every non-GET request needs the header `X-Filmlog: 1`; bearer is exempt.
 - Errors are always `{"error": "German message"}`; validation errors go through a handler in

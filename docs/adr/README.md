@@ -66,3 +66,4 @@ decision gets a new ADR that supersedes the old one (in whole or in part).
 | [0049](0049-roll-list-status-filters.md) | Film list filters Offen / Entwickelt / Archiviert as independent toggles, open and developed active by default. | accepted |
 | [0050](0050-login-with-username-and-password.md) | Login with username and password from `.env`; "Angemeldet bleiben" lasts 30 days. | superseded by [0051](0051-password-only-login-with-pishow-form.md) (superseded 0036) |
 | [0051](0051-password-only-login-with-pishow-form.md) | Password-only login again; sign-in form built like the one of pishow for iOS AutoFill. | accepted (supersedes 0050) |
+| [0052](0052-passkeys-in-addition-to-the-password.md) | Passkeys as a second way to sign in; the password from `.env` always works. | accepted |

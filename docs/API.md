@@ -20,6 +20,22 @@ Basis: alle JSON-Endpunkte unter `/api/v2`, Auth unter `/auth`. Zeitstempel ISO-
 | POST | `/auth/logout` | – | `{"ok": true}` |
 | POST | `/auth/password` | – | entfernt: immer `410` mit Hinweis; das Passwort kommt aus `FILMLOG_ADMIN_PASSWORD` (ADR-0036) |
 
+### Passkeys (WebAuthn, ADR-0052)
+
+Binärwerte sind base64url. Jede Anfrage (`options`) gilt einmal und höchstens 5 Minuten. Die Domain kommt aus dem
+Header `Origin`; ohne HTTPS oder mit einer IP-Adresse: `400`. Die Verwaltung (`/auth/passkeys…`) braucht die
+Browser-Sitzung; mit einem API-Token: `403`.
+
+| Methode | Pfad | Body | Antwort |
+|---|---|---|---|
+| GET | `/auth/login/passkey?host=<Domain>` | – | `{"available": true}`, wenn es für die Domain einen Passkey gibt (ohne Anmeldung) |
+| POST | `/auth/login/passkey/options` | – | `PublicKeyCredentialRequestOptions` als JSON |
+| POST | `/auth/login/passkey` | `{"credential","remember": true}` | wie `/auth/login`; 400 bei abgelaufener Anfrage, 401 bei ungültigem Passkey, 429 bei zu vielen Versuchen |
+| GET | `/auth/passkeys` | – | `[{"id","name","domain","created_at","last_used_at"}]` |
+| POST | `/auth/passkeys/options` | `{"password"}` | `PublicKeyCredentialCreationOptions` als JSON; 403 bei falschem Passwort, 409 ohne brauchbares Passwort in der `.env` |
+| POST | `/auth/passkeys` | `{"name","credential"}` | 201 mit dem Passkey |
+| DELETE | `/auth/passkeys/{id}` | – | `{"ok": true}`; beendet die damit begonnenen Sitzungen außer der eigenen |
+
 ### API-Tokens (für den Filmlog-Client)
 | GET | `/api/v2/tokens` | – | `[{"id","name","created_at","last_used_at"}]` |
 | POST | `/api/v2/tokens` | `{"name"}` | `{"id","name","token","created_at"}` – `token` nur hier einmalig im Klartext |

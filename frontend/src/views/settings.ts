@@ -8,10 +8,11 @@ import { cacheClear } from "../lib/cache";
 import { formatDateTime } from "../lib/dates";
 import { qs, qsa, setErrorState, toast, withBusy } from "../lib/dom";
 import { escapeHtml } from "../lib/escape";
+import { createPasskey, passkeyProblem } from "../lib/passkey";
 import { queueCount } from "../lib/queue";
 import { applyTheme, type Theme } from "../lib/theme";
 import type { ViewContext } from "../lib/view";
-import type { ImportReport, NewToken, TokenInfo, UpdateStatus } from "../types";
+import type { ImportReport, NewToken, PasskeyInfo, TokenInfo, UpdateStatus } from "../types";
 
 function reportHtml(r: ImportReport): string {
   const rows: [string, number][] = [
@@ -65,6 +66,21 @@ export function renderSettings(ctx: ViewContext): void {
         <button type="button" class="theme-option" data-theme-value="dark">Dunkel</button>
         <button type="button" class="theme-option" data-theme-value="light">Hell</button>
       </div>
+    </div>
+
+    <p class="dashboard-label">Passkeys</p>
+    <div class="card">
+      <p class="field-note">Mit einem Passkey meldest du dich per Face ID, Touch ID oder Geräte-PIN an. Das Passwort
+        funktioniert weiterhin.</p>
+      <div id="passkeyList"><p class="empty-state">Wird geladen …</p></div>
+      <p class="field-note" id="passkeyProblem" hidden></p>
+      <form id="passkeyForm" class="login-field" method="post" hidden>
+        <label for="passkeyName">Name des Passkeys</label>
+        <input type="text" id="passkeyName" name="name" placeholder="z. B. iPhone" autocomplete="off" required maxlength="80">
+        <label for="passkeyPassword">Passwort bestätigen</label>
+        <input type="password" id="passkeyPassword" name="password" autocomplete="current-password" required>
+        <button type="submit" class="btn-primary">Passkey anlegen</button>
+      </form>
     </div>
 
     <p class="dashboard-label">API-Tokens (Filmlog-Client)</p>
@@ -172,6 +188,70 @@ export function renderSettings(ctx: ViewContext): void {
       location.reload();
     });
   };
+
+  // ---- Passkeys (ADR-0052) ----
+  const passkeyList = qs(el, "#passkeyList");
+  const passkeyForm = qs<HTMLFormElement>(el, "#passkeyForm");
+  const problem = passkeyProblem();
+  passkeyForm.hidden = problem !== null;
+  const problemNote = qs(el, "#passkeyProblem");
+  problemNote.hidden = problem === null;
+  problemNote.textContent = problem ?? "";
+
+  async function loadPasskeys(): Promise<void> {
+    try {
+      const passkeys = await api.get<PasskeyInfo[]>("/auth/passkeys");
+      if (!ctx.alive()) return;
+      passkeyList.innerHTML = passkeys.length
+        ? `<ul class="cat-list">${passkeys
+            .map(
+              (p) => `
+          <li class="cat-row">
+            <div class="cat-info">
+              <div class="cat-title">${escapeHtml(p.name)}</div>
+              <div class="cat-sub">${p.domain === location.hostname ? "" : `Gilt nur für ${escapeHtml(p.domain)} · `}Erstellt ${escapeHtml(formatDateTime(p.created_at))} · Zuletzt benutzt ${p.last_used_at ? escapeHtml(formatDateTime(p.last_used_at)) : "nie"}</div>
+            </div>
+            <button type="button" class="status-btn status-btn-danger" data-passkey="${p.id}" data-name="${escapeHtml(p.name)}">Löschen</button>
+          </li>`,
+            )
+            .join("")}</ul>`
+        : `<p class="empty-state">Noch keine Passkeys.</p>`;
+    } catch (e) {
+      if (ctx.alive()) setErrorState(passkeyList, e);
+    }
+  }
+  passkeyList.addEventListener("click", async (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-passkey]");
+    if (!btn) return;
+    const question = `Passkey „${btn.dataset.name ?? ""}“ löschen? Andere Geräte, die damit angemeldet sind, werden abgemeldet.`;
+    if (!confirm(question)) return;
+    await withBusy(btn, async () => {
+      try {
+        await api.del(`/auth/passkeys/${btn.dataset.passkey}`);
+        toast("Passkey gelöscht. Den Eintrag auch im Passwortmanager entfernen.", "ok", 6000);
+        await loadPasskeys();
+      } catch (e) {
+        toast(errMsg(e), "error");
+      }
+    });
+  });
+  passkeyForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(passkeyForm);
+    const name = String(fd.get("name") ?? "").trim();
+    if (!name) return;
+    await withBusy(qs<HTMLButtonElement>(passkeyForm, "[type=submit]"), async () => {
+      try {
+        await createPasskey(name, String(fd.get("password") ?? ""));
+        passkeyForm.reset();
+        toast("Passkey angelegt.", "ok");
+        await loadPasskeys();
+      } catch (e) {
+        toast(errMsg(e), "error");
+      }
+    });
+  };
+  void loadPasskeys();
 
   // ---- Tokens ----
   const tokenList = qs(el, "#tokenList");

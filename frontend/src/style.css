@@ -302,6 +302,7 @@ body {
   margin: 0 auto;
 }
 .login-field { display: flex; flex-direction: column; gap: 8px; }
+#passkeyBtn { justify-content: center; text-align: center; }
 
 
 .card label {

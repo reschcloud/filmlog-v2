@@ -25,6 +25,26 @@ class LoginIn(_In):
     remember: bool = True
 
 
+class PasskeyOptionsIn(_In):
+    # Eine offene Sitzung allein reicht nicht, um einen Passkey anzulegen (ADR-0052).
+    password: str = Field(min_length=1, max_length=500)
+
+
+class PasskeyIn(_In):
+    name: str = Field(min_length=1, max_length=100)
+    credential: dict
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _trim_name(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class PasskeyLoginIn(_In):
+    credential: dict
+    remember: bool = True
+
+
 class TokenIn(_In):
     name: str = Field(min_length=1, max_length=100)
 

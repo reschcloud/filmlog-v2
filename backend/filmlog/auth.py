@@ -12,12 +12,12 @@ from datetime import datetime, timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import get_db
-from .models import ApiToken, SessionToken, User, now
+from .models import ApiToken, Passkey, SessionToken, User, now
 
 log = logging.getLogger("filmlog")
 
@@ -62,20 +62,31 @@ def authenticate(db: Session, password: str) -> User | None:
     return user
 
 
-def create_session(db: Session, user: User, remember: bool, user_agent: str | None) -> tuple[str, datetime]:
+def create_session(db: Session, user: User, remember: bool, user_agent: str | None,
+                   passkey_id: int | None = None) -> tuple[str, datetime]:
     settings = get_settings()
     token = secrets.token_urlsafe(32)
     lifetime = timedelta(days=settings.session_days) if remember else timedelta(hours=settings.session_hours_short)
     expires = now() + lifetime
     db.execute(delete(SessionToken).where(SessionToken.expires_at < now()))
     db.add(SessionToken(token_hash=_sha256(token), user_id=user.id, expires_at=expires,
-                        user_agent=(user_agent or "")[:255]))
+                        user_agent=(user_agent or "")[:255], passkey_id=passkey_id))
     db.commit()
     return token, expires
 
 
 def delete_session(db: Session, token: str) -> None:
     db.execute(delete(SessionToken).where(SessionToken.token_hash == _sha256(token)))
+    db.commit()
+
+
+def delete_passkey(db: Session, passkey: Passkey, current_token: str | None) -> None:
+    """Löscht den Passkey und alle damit begonnenen Sitzungen; nur die eigene, aktuelle bleibt."""
+    if current_token:
+        db.execute(update(SessionToken).where(SessionToken.token_hash == _sha256(current_token))
+                   .values(passkey_id=None))
+    db.execute(delete(SessionToken).where(SessionToken.passkey_id == passkey.id))
+    db.delete(passkey)
     db.commit()
 
 
@@ -109,8 +120,9 @@ def password_problem() -> str | None:
 def sync_password(db: Session) -> None:
     """Übernimmt beim Start FILMLOG_ADMIN_PASSWORD als einziges gültiges Passwort (ADR-0051).
 
-    Hat sich das Passwort geändert, werden alle Browser-Sitzungen beendet; API-Tokens bleiben.
-    Ist kein brauchbares Passwort gesetzt, bleibt die Datenbank unverändert und der Login gesperrt.
+    Hat sich das Passwort geändert, werden alle Browser-Sitzungen beendet; API-Tokens und
+    Passkeys bleiben (ADR-0052). Ist kein brauchbares Passwort gesetzt, bleibt die Datenbank unverändert
+    und die Anmeldung mit Passwort gesperrt.
     """
     problem = password_problem()
     if problem:
@@ -187,4 +199,11 @@ def require_user(request: Request, db: Session = Depends(get_db)) -> User:
     if kind == "cookie" and request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get(CSRF_HEADER) != "1":
             raise HTTPException(403, "CSRF-Header fehlt.")
+    return user
+
+
+def require_browser_user(request: Request, user: User = Depends(require_user)) -> User:
+    """Wie require_user, aber nicht für API-Tokens: Sie dürfen keine Anmeldewege ändern."""
+    if request.headers.get("authorization"):
+        raise HTTPException(403, "Mit einem API-Token nicht erlaubt.")
     return user
