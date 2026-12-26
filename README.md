@@ -128,7 +128,8 @@ Nur im LAN ohne HTTPS: in `.env` `FILMLOG_SECURE_COOKIES=false` setzen, sonst fu
 
 `./setup.sh backup` schreibt `backups/filmlog-v2-<Zeitstempel>.tar.gz` mit `data/`, `.env` und `compose.yaml`
 (der Container ist dabei kurz gestoppt). Die Sicherung zusätzlich auf ein anderes System kopieren. Vor jedem
-Update legt `setup.sh` eine eigene Sicherung an (`backups/pre-update-…`, die letzten 5 bleiben).
+Update legt `setup.sh` eine eigene Sicherung an (`backups/pre-update-…`). Von den automatischen Sicherungen bleiben die letzten 5; die mit
+`./setup.sh backup` angelegten löscht `setup.sh` nie.
 
 In der App gibt es außerdem **Einstellungen → Backup** (SQLite-Datei) und **Export als JSON**.
 

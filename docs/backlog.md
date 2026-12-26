@@ -5,15 +5,6 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 
 ## Als Nächstes
 
-- [ ] **Dringend: Datenverlust beim Rollback (`setup.sh`):** Bricht ein Backup ab (Stromausfall), bleibt ein
-      unvollständiges `pre-update-*.tar.gz` liegen. `./setup.sh rollback` nimmt es, löscht zuerst `data/` und
-      scheitert dann beim Entpacken. `tar_backup` und `tar_restore` aus dem project-template (Standard 1.10)
-      übernehmen.
-- [ ] **`.env` kann leer werden (`setup.sh`):** `env_set` leert die Datei vor dem Schreiben; bei voller Platte oder
-      Stromausfall bleibt sie leer. `env_set` aus dem project-template übernehmen.
-- [ ] **Zuerst aufräumen (Standard 1.10, Abschnitt 3):** alte Backups und alte eigene Images vor dem Update löschen
-      und den freien Platz prüfen: `check_backup_space`, `prune_backups`, `remove_old_images`, `enough_space` und
-      den Block in `cmd_update` übernehmen.
 - [ ] **Erste Installation nach dem Standard prüfen (ADR-0038):** Nach dem ersten Release mit `release.yml`
       auf einem frischen Server `curl … | sh`, `./setup.sh update`, `rollback`, `backup` und `uninstall`
       einmal durchspielen; den Umzug einer alten Git-Installation nach den Release Notes v2.12.0 nachvollziehen.
@@ -27,9 +18,6 @@ kommen in eine ADR. Ersetzt `PLAN.md` (umgesetzt, siehe Git-Historie) und `docs/
 - [ ] **MDI-Icons (ADR-0043):** Sitzen Chevron (Details, Statistik, Katalog), Stepper −/+, Häkchen der
       Checkboxen, Schließen-Kreuz, Pin und Wolke der wartenden Aufnahme mittig und in beiden Themes
       gut sichtbar?
-- [ ] **Login nur mit Passwort (ADR-0051):** Schlägt Strongbox (bzw. der iOS-Schlüsselbund) auf der
-      Login-Seite in Safari und in der installierten PWA das Passwort vor und bietet nach einer Änderung an, den
-      Eintrag zu aktualisieren?
 - [ ] **i-Punkt in der Display-Schrift:** In großen Überschriften („Filme“, „Einstellungen“, „Objektive“)
       erschien der Punkt über dem „i“ im Test als kleiner Ring. Vermutlich ein Darstellungsfehler der
       Linux-Schriftausgabe (überlappende Konturen der Variable Font `TMT-LimkinVF`). Falls er auf iOS

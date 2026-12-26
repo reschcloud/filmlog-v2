@@ -142,6 +142,8 @@ Docker and operation:
 - `docker-entrypoint.sh` starts as root, fixes the owner of `/data` to `PUID:PGID` and drops
   privileges. Therefore **no** `USER` in the Dockerfile and never create files as root in the data
   directory. The `filmlog` CLI drops root as well.
+- `setup.sh` cleans up before it writes (ADR-0053). Only automatic archives count for `KEEP_BACKUPS`;
+  backups made by hand are never deleted.
 - The image version is pinned as `FILMLOG_VERSION` in `.env`; `setup.sh update` changes it. A git
   checkout is a development setup; `setup.sh` refuses to update it.
 - Reverse proxy configuration (Apache/Caddy) deliberately does **not** belong in the repository; the
@@ -157,6 +159,7 @@ Docker and operation:
   must follow this pattern, otherwise state and environment leak between tests.
 - Sign-in in tests: password `geheim1234` (no user name). After sign-in set `X-Filmlog: 1`, otherwise
   403 (CSRF).
+- `test_setup_script.py` runs `setup.sh` with stand-ins for `docker` and `curl`.
 - Network access is always faked: `test_system.py` replaces `urlopen`/`tiles._fetch`.
 - The frontend has no unit tests; `npm run build` checks the types. UI routes and DOM states are
   checked by hand on a phone (`docs/backlog.md`, "Am echten iPhone prüfen"), ADR-0018.
